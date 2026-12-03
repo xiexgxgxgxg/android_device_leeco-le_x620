@@ -195,3 +195,4 @@ type tfa9890_device, dev_type;
 
 # Fingerprint device
 type esfp0_device, dev_type, mlstrustedobject;
+type mtk_gps_device, dev_type;

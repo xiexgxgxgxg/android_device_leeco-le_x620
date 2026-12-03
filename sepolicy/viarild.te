@@ -48,7 +48,7 @@ auditallow viarild net_radio_prop:property_service set;
 auditallow viarild system_radio_prop:property_service set;
 
 # Read/Write to uart driver (for GPS)
-allow viarild gps_device:chr_file rw_file_perms;
+allow viarild mtk_gps_device:chr_file rw_file_perms;
 
 allow viarild tty_device:chr_file rw_file_perms;
 

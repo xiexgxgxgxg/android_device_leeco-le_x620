@@ -53,7 +53,7 @@ auditallow mtkrild system_radio_prop:property_service set;
 allow mtkrild ril_cdma_report_prop:property_service set;
 
 # Read/Write to uart driver (for GPS)
-allow mtkrild gps_device:chr_file rw_file_perms;
+allow mtkrild mtk_gps_device:chr_file rw_file_perms;
 
 allow mtkrild tty_device:chr_file rw_file_perms;
 

@@ -15,7 +15,7 @@
 #
 /data/aee_exp(/.*)?  u:object_r:aee_exp_data_file:s0
 /data/agps_supl(/.*)?    u:object_r:agpsd_data_file:s0
-/data/misc/gps(/.*)?   u:object_r:gps_data_file:s0
+/data/misc/gps(/.*)?   u:object_r:mtk_gps_data_file:s0
 /data/anr/SF_RTT(/.*)? u:object_r:sf_rtt_file:s0
 /data/app/mcRegistry(/.*)? u:object_r:mobicore_data_file:s0
 /data/ccci_cfg(/.*)? u:object_r:ccci_cfg_file:s0
@@ -110,7 +110,7 @@
 /dev/fat(/.*)? u:object_r:fat_device:s0
 /dev/FM50AF(/.*)? u:object_r:FM50AF_device:s0
 /dev/fm(/.*)? u:object_r:fm_device:s0
-/dev/gps(/.*)? u:object_r:gps_device:s0
+/dev/gps(/.*)? u:object_r:mtk_gps_device:s0
 /dev/gsensor(/.*)? u:object_r:gsensor_device:s0
 /dev/gyroscope(/.*)? u:object_r:gyroscope_device:s0
 /dev/hdmitx(/.*)? u:object_r:graphics_device:s0

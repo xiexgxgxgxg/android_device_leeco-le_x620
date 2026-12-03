@@ -138,7 +138,10 @@ BOARD_MKBOOTIMG_ARGS := \
 	--second_offset 0x00e88000 \
 	--tags_offset 0x03f88000 \
 	--board 1489686749
-TARGET_PREBUILT_KERNEL := $(LOCAL_PATH)/prebuilt/kernel
+TARGET_KERNEL_SOURCE := kernel/leeco/mt6797
+TARGET_KERNEL_CONFIG := S2pro_defconfig
+BOARD_KERNEL_IMAGE_NAME := Image.gz-dtb
+TARGET_KERNEL_ADDITIONAL_FLAGS := HOSTCFLAGS="-fcommon -fuse-ld=lld" KCFLAGS=-O2
 
 # TWRP
 #include vendor/cm/config/twrp.mk #uncomment for build TWRP

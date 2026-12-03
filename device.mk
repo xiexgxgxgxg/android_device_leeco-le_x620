@@ -123,16 +123,6 @@ TARGET_OTA_ASSERT_DEVICE := le_x6,le_x620,Le_X620
 # BLOCK_BASED_OTA
 BLOCK_BASED_OTA := false
 
-# Kernel
-ifeq ($(TARGET_PREBUILT_KERNEL),)
-	LOCAL_KERNEL := $(LOCAL_PATH)/prebuilt/kernel
-else
-	LOCAL_KERNEL := $(TARGET_PREBUILT_KERNEL)
-endif
-
-PRODUCT_COPY_FILES += \
-   $(LOCAL_KERNEL):kernel
-
 # Permissions
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.audio.low_latency.xml:system/etc/permissions/android.hardware.audio.low_latency.xml \

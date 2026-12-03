@@ -38,7 +38,7 @@ TARGET_CPU_VARIANT := cortex-a53
 TARGET_CPU_SMP := true
 
 TARGET_2ND_ARCH := arm
-TARGET_2ND_ARCH_VARIANT := armv7-a-neon
+TARGET_2ND_ARCH_VARIANT := armv8-a
 TARGET_2ND_CPU_ABI := armeabi-v7a
 TARGET_2ND_CPU_ABI2 := armeabi
 TARGET_2ND_CPU_VARIANT := cortex-a53
@@ -81,8 +81,6 @@ BOARD_CONNECTIVITY_MODULE := conn_soc
 # Flags
 #BOARD_GLOBAL_CFLAGS += -DNO_SECURE_DISCARD
 #BOARD_GLOBAL_CFLAGS += -DADD_LEGACY_ACQUIRE_BUFFER_SYMBOL
-TARGET_GLOBAL_CFLAGS   += -mfpu=neon -mfloat-abi=softfp
-TARGET_GLOBAL_CPPFLAGS += -mfpu=neon -mfloat-abi=softfp
 BOARD_DISABLE_HW_ID_MATCH_CHECK := true
 
 # Enable Minikin text layout engine (will be the default soon)
@@ -125,8 +123,6 @@ WIFI_DRIVER_FW_PATH_STA          := STA
 WIFI_DRIVER_FW_PATH_AP           := AP
 WIFI_DRIVER_FW_PATH_P2P          := P2P
 
-# Hack for building without kernel sources
-$(shell mkdir -p $(OUT)/obj/KERNEL_OBJ/usr)
 
 # Kernel
 TARGET_USES_64_BIT_BINDER := true

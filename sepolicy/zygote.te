@@ -39,7 +39,6 @@ allow zygote platform_app:fd use;
 # Date : WK14.44
 # Operation : SQC
 # Purpose : found in WLAN test (ALPS01784932)
-allow zygote platform_app_tmpfs:file write;
 
 # Date : WK14.46
 # Operation : SQC

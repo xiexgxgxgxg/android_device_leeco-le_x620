@@ -54,7 +54,6 @@ allow installd platform_app:fd use;
 # Date : WK15.03
 # Operation : SQC1
 # Purpose : ALPS01911340 (MTK MTBF for GMO project)
-allow installd platform_app_tmpfs:file { open read write getattr };
 
 # Date : WK15.32
 # Operation : Migration

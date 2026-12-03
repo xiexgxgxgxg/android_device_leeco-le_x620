@@ -54,7 +54,6 @@ allow surfaceflinger sf_rtt_file:file { open read write create rename append get
 allow surfaceflinger sf_rtt_file:dir {relabelto getattr};
 
 # for system shrinks memory pages when low memory
-allow surfaceflinger platform_app_tmpfs:file write;
 allow surfaceflinger isolated_app_tmpfs:file write;
 allow surfaceflinger untrusted_app_tmpfs:file write;
 

@@ -141,7 +141,6 @@ allow debuggerd system_server:binder call;
 allow debuggerd surfaceflinger:binder call;
 allow debuggerd surfaceflinger:fd use;
 allow debuggerd platform_app:fd use;
-allow debuggerd platform_app_tmpfs:file write;
 
 # aed and MTKLogger.apk socket connect
 allow debuggerd platform_app:unix_stream_socket connectto;

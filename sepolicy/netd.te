@@ -25,7 +25,6 @@ allow netd mtk_wifi_prop:property_service set;
 # Operation : Migration
 # Purpose :   APP 
 allow netd platform_app:fd use;
-allow netd platform_app_tmpfs:file write;
 
 
 # Date : WK14.37

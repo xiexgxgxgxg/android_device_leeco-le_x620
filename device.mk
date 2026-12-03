@@ -96,16 +96,10 @@ PRODUCT_PACKAGES += \
     wpa_supplicant
 
 # Default.prop
-ADDITIONAL_DEFAULT_PROPERTIES += \
-    ro.adb.secure=0 \
-    ro.secure=0 \
-    security.perf_harden=1 \
-    ro.allow.mock.location=0 \
-    ro.debuggable=1 \
+PRODUCT_SYSTEM_PROPERTIES += \
     persist.service.acm.enable=0 \
     ro.mount.fs=EXT4 \
-    camera.disable_zsl_mode=1 \
-    persist.sys.usb.config=adb
+    camera.disable_zsl_mode=1
 
 # build.prop
 PRODUCT_PROPERTY_OVERRIDES += \

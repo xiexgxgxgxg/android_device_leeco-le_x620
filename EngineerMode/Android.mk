@@ -15,7 +15,7 @@ LOCAL_CERTIFICATE := platform
 # to let app run on 32-bit space
 #LOCAL_JNI_SHARED_LIBRARIES := libem_platform32_dummy
 
-LOCAL_JAVA_LIBRARIES += bouncycastle conscrypt telephony-common ims-common
+LOCAL_JAVA_LIBRARIES += telephony-common ims-common
 
 LOCAL_EMMA_COVERAGE_FILTER := @$(LOCAL_PATH)/emma_filter.txt
 

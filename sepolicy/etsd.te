@@ -42,7 +42,6 @@ allow etsd storage_file:lnk_file create_file_perms;
 allow etsd mnt_user_file:dir create_dir_perms;
 allow etsd mnt_user_file:lnk_file create_file_perms;
 
-allow etsd self:capability { dac_override dac_read_search };
 allow etsd fuse:dir create_dir_perms;
 allow etsd fuse:file create_file_perms;
 

@@ -33,7 +33,6 @@ allow surfaceflinger MTK_SMI_device:chr_file { read write open ioctl };
 # for bootanimation
 allow surfaceflinger bootanim:dir search;
 allow surfaceflinger bootanim:file { read getattr open };
-allow surfaceflinger self:capability dac_override;
 
 # for ipo
 allow surfaceflinger ipod:dir search;

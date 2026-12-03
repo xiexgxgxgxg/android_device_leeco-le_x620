@@ -43,7 +43,7 @@ allow meta_tst nvdata_device:blk_file { read write open };
 allow meta_tst port:tcp_socket { name_connect name_bind };
 allow meta_tst rootfs:file entrypoint;
 allow meta_tst rtc_device:chr_file { read ioctl open };
-allow meta_tst self:capability { net_raw chown fsetid sys_nice net_admin fowner dac_override sys_admin };
+allow meta_tst self:capability { net_raw chown fsetid sys_nice net_admin fowner sys_admin };
 allow meta_tst self:tcp_socket { create connect setopt bind };
 allow meta_tst self:udp_socket { create ioctl };
 allow meta_tst stpbt_device:chr_file { read write open };

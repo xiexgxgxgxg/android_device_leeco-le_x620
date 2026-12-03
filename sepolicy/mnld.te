@@ -40,7 +40,7 @@ allow mnld mnld_prop:property_service set;
 allow mnld nvram_device:chr_file open;
 allow mnld init:udp_socket { read write };
 allow mnld mdlog_device:chr_file { read write };
-allow mnld self:capability { fsetid dac_override };
+allow mnld self:capability fsetid;
 allow mnld stpbt_device:chr_file { read write };
 allow mnld ttyGS_device:chr_file { read write };
 allow mnld fuse:dir search;

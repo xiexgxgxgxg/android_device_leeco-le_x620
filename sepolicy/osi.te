@@ -11,7 +11,7 @@ allow osi mtkrild:unix_stream_socket connectto;
 allow osi property_socket:sock_file write;
 allow osi radio:unix_stream_socket connectto;
 allow osi rild_atci_socket:sock_file write;
-allow osi self:capability { net_admin net_raw net_bind_service dac_override };
+allow osi self:capability { net_admin net_raw net_bind_service };
 allow osi self:capability2 block_suspend;
 allow osi self:netlink_route_socket nlmsg_write;
 allow osi self:packet_socket { bind create ioctl getopt };

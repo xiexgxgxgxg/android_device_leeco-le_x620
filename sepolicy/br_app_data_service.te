@@ -15,7 +15,7 @@ init_daemon_domain(br_app_data_service)
 
 #============= br_app_data_service ==============
 allow br_app_data_service app_data_file:dir create_dir_perms;
-allow br_app_data_service self:capability { chown dac_override };
+allow br_app_data_service self:capability chown;
 allow br_app_data_service app_data_file:file create_file_perms;
 allow br_app_data_service app_data_file:dir { search open };
 allow br_app_data_service app_data_file:lnk_file getattr;

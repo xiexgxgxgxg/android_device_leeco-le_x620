@@ -68,7 +68,6 @@ allow mtkrild self:socket create_socket_perms;
 allow mtkrild Vcodec_device:chr_file { read write open };
 allow mtkrild devmap_device:chr_file { read ioctl open };
 allow mtkrild devpts:chr_file { read write open };
-allow mtkrild self:capability dac_override;
 
 allow mtkrild ccci_device:chr_file { read write ioctl open };
 allow mtkrild devpts:chr_file ioctl;

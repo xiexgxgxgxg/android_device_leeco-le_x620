@@ -50,7 +50,7 @@ allow em_svr nvdata_file:dir { write read open add_name search };
 allow em_svr nvdata_file:file { write getattr setattr read create open };
 allow em_svr nvram_device:chr_file { open read write ioctl };
 allow em_svr thermal_manager_exec:file { getattr execute read open execute_no_trans };
-allow em_svr self:capability { dac_override sys_nice fowner chown fsetid };
+allow em_svr self:capability { sys_nice fowner chown fsetid };
 allow em_svr self:process execmem;
 allow em_svr proc_mtkcooler:dir search;
 allow em_svr proc_mtkcooler:file { read getattr open write };

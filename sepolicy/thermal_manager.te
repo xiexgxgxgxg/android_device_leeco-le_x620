@@ -33,7 +33,6 @@ allow thermal_manager proc_mtktz:file { read getattr open write };
 allow thermal_manager proc_thermal:file { read getattr open write };
 allow thermal_manager system_data_file:dir write;
 allow thermal_manager system_data_file:dir add_name;
-allow thermal_manager self:capability dac_override;
 allow thermal_manager self:capability chown;
 allow thermal_manager self:capability fowner;
 allow thermal_manager self:capability fsetid;

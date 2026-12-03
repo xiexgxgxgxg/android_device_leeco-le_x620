@@ -4,7 +4,7 @@ type zpppd_gprs_exec, exec_type, file_type;
 init_daemon_domain(zpppd_gprs)
 net_domain(zpppd_gprs)
 
-allow zpppd_gprs self:capability { setuid setgid net_admin net_raw dac_override sys_module };
+allow zpppd_gprs self:capability { setuid setgid net_admin net_raw sys_module };
 
 # property service
 allow zpppd_gprs radio_prop:property_service set;

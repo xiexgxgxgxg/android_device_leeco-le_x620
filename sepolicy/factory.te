@@ -87,7 +87,7 @@ allow factory self:capability sys_boot;
 allow factory port:tcp_socket { name_bind name_connect };
 allow factory property_socket:sock_file write;
 allow factory rtc_device:chr_file { read write ioctl open };
-allow factory self:capability { sys_module ipc_lock sys_nice dac_override net_raw fsetid net_admin sys_time };
+allow factory self:capability { sys_module ipc_lock sys_nice net_raw fsetid net_admin sys_time };
 allow factory self:netlink_route_socket { bind create };
 allow factory self:process execmem;
 allow factory self:tcp_socket { setopt read bind create accept write connect listen };

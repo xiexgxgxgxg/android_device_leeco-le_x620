@@ -35,7 +35,7 @@ allow tunman shell_data_file:file { create read write lock };
 allow tunman system_data_file:file { open read };
 
 # TUN management
-allow tunman self:capability { net_admin net_raw dac_override };
+allow tunman self:capability { net_admin net_raw };
 allow tunman tun_device:chr_file rw_file_perms;
 allow tunman self:tun_socket create_socket_perms;
 

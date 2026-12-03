@@ -52,7 +52,7 @@ allow ipsec charon_exec:file execute_no_trans;
 allow ipsec fwmarkd_socket:sock_file write;
 
 # Purpose :  kernel ip/route operations
-allow ipsec self:capability { net_admin net_bind_service dac_override kill };
+allow ipsec self:capability { net_admin net_bind_service kill };
 
 # Purpose :  send/receive packet to/from peer
 allow ipsec self:tcp_socket { write getattr connect read getopt create };

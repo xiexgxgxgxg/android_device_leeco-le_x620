@@ -25,7 +25,7 @@ allow epdg_wod system_file:file { read getattr open execute execute_no_trans };
 allow epdg_wod self:tun_socket { relabelfrom relabelto create };
 allow epdg_wod tun_device:chr_file { read write ioctl open getattr };
 allow epdg_wod self:netlink_route_socket { setopt nlmsg_write read bind create nlmsg_read write getattr };
-allow epdg_wod self:capability { net_admin dac_override kill };
+allow epdg_wod self:capability { net_admin kill };
 
 # Purpose :  update ipsec deamon
 allow epdg_wod ipsec_exec:file { read getattr open execute execute_no_trans };

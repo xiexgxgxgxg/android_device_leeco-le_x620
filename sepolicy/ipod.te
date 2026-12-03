@@ -54,7 +54,6 @@ allow ipod cache_block_device:blk_file rw_file_perms;
 allow ipod logo_block_device:blk_file { read open };
 allow ipod para_block_device:blk_file rw_file_perms;
 
-allow ipod self:capability dac_override;
 allow ipod self:capability net_admin;
 allow ipod kmsg_device:chr_file { open write };
 allow ipod property_socket:sock_file write;

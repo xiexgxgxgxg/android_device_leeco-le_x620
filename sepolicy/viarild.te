@@ -64,7 +64,6 @@ allow viarild self:socket create_socket_perms;
 allow viarild Vcodec_device:chr_file { read write open };
 allow viarild devmap_device:chr_file { read ioctl open };
 allow viarild devpts:chr_file { read write open };
-allow viarild self:capability dac_override;
 
 allow viarild ccci_device:chr_file { read write ioctl open };
 allow viarild devpts:chr_file ioctl;

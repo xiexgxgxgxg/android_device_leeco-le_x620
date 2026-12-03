@@ -55,7 +55,7 @@ allow atci_service nfc_socket:dir { write add_name remove_name search };
 allow atci_service nfc_socket:sock_file { create write unlink setattr };
 allow atci_service system_file:file execute_no_trans;
 
-allow atci_service self:capability { dac_read_search dac_override net_raw chown fsetid sys_nice net_admin fowner sys_admin };
+allow atci_service self:capability { net_raw chown fsetid sys_nice net_admin fowner sys_admin };
 allow atci_service camera_isp_device:chr_file { read write ioctl open };
 allow atci_service graphics_device:chr_file { read write ioctl open };
 allow atci_service graphics_device:dir search;

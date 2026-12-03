@@ -7,7 +7,6 @@ allow init_thh_service teei_client_device:chr_file create_file_perms;
 allow init_thh_service teei_data_file:dir create_dir_perms;
 allow init_thh_service teei_data_file:file rw_file_perms;
 allow init_thh_service teei_data_file:file create_file_perms;
-allow init_thh_service self:capability dac_override;
 allow init_thh_service device:dir rw_dir_perms;
 
 #enable access android property

@@ -4,7 +4,7 @@ type usbdongled_exec, exec_type, file_type;
 init_daemon_domain(usbdongled)
 net_domain(usbdongled)
 
-allow usbdongled self:capability { net_admin net_raw dac_override kill };
+allow usbdongled self:capability { net_admin net_raw kill };
 
 # Allow ril-3gddaemon to create and use netlink sockets.
 allow usbdongled self:netlink_socket create_socket_perms;

@@ -45,7 +45,6 @@ allow ipod system_file:file execute_no_trans;
 # permissions for IPO with phone encrypted
 # removed due to IPO will be disabled when phone is encrypted
 # allow ipod vdc_exec:file { getattr execute read open execute_no_trans };
-# allow ipod vold_socket:sock_file write;
 # allow ipod vold:unix_stream_socket connectto;
 
 # allow ipod platformblk_device:blk_file { read open write };

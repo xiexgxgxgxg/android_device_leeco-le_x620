@@ -215,7 +215,6 @@
 /dev/socket/mnld(/.*)? u:object_r:mnld_socket:s0
 /dev/socket/mtpd(/.*)? u:object_r:mtpd_socket:s0
 /dev/socket/netdiag(/.*)? u:object_r:netdiag_socket:s0
-/dev/socket/netd(/.*)? u:object_r:netd_socket:s0
 /dev/socket/racoon(/.*)? u:object_r:racoon_socket:s0
 /dev/socket/rild2-md2(/.*)? u:object_r:rild2_md2_socket:s0
 /dev/socket/rild2(/.*)? u:object_r:rild2_socket:s0
@@ -254,7 +253,6 @@
 /dev/socket/soc_vt_tcv(/.*)? u:object_r:soc_vt_tcv_socket:s0
 /dev/socket/statusd u:object_r:statusd_socket:s0
 /dev/socket/sysctl(/.*)? u:object_r:sysctl_socket:s0
-/dev/socket/vold(/.*)? u:object_r:vold_socket:s0
 /dev/socket/volte_stack(/.*)? u:object_r:volte_stack_socket:s0
 /dev/socket/volte_imcb(/.*)? u:object_r:volte_imcb_socket:s0
 /dev/socket/volte_ua(/.*)? u:object_r:volte_ua_socket:s0

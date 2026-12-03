@@ -84,7 +84,6 @@ allow mtkrild block_device:dir search;
 #allow mtkrild platformblk_device:dir search;
 allow mtkrild platform_app:fd use;
 allow mtkrild radio:fd use;
-allow mtkrild radio_tmpfs:file write;
 allow mtkrild mmcblk0_block_device:blk_file { read write open };
 
 # For emulator

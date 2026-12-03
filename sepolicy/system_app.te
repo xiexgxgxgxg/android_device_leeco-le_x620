@@ -166,13 +166,11 @@ binder_call(system_app, MtkCodecService)
 # Operation: SQC
 # Purpose: access ashmem of isolated_app
 # Package: com.fw.upgrade.sysoper
-dontaudit system_app isolated_app_tmpfs:file write;
 
 # Date : 2015/01/14
 # Operation: SQC
 # Purpose: access ashmem of untrusted_app
 # Package: android.ui
-dontaudit system_app untrusted_app_tmpfs:file write;
 
 # Date : 2015/01/27
 # Operation: SQC

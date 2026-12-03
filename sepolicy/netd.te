@@ -82,7 +82,6 @@ allow netd self:capability { setuid setgid };
 
 
 #============= netd ==============
-allow netd isolated_app_tmpfs:file write;
 
 # Date : W14.52
 # Operation : Migration
@@ -92,7 +91,6 @@ allow netd ipsec:tcp_socket { read write setopt getopt };
 
 #============= netd ==============
 allow netd untrusted_app:fd use;
-allow netd untrusted_app_tmpfs:file write;
 
 #============= netd ==============
 # Date : W14.53
@@ -113,7 +111,6 @@ allow netd isolated_app:fd use;
 
 
 #============= netd ==============
-allow netd radio_tmpfs:file write;
 
 # Date : W15.28
 # Operation : Migration

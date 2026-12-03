@@ -12,8 +12,6 @@ dontaudit install_recovery system_file:file entrypoint;
 # Date : WK15.13
 # Operation : UT
 # Purpose : Nand device policy
-allow install_recovery mtd_device:dir search;
-allow install_recovery mtd_device:chr_file { open read write ioctl };
 
 # Date : WK15.32
 # Operation : UT

@@ -166,8 +166,6 @@ allow meta_tst self:process execmem;
 
 # Date: WK15.13
 # Purpose: for nand project
-allow meta_tst mtd_device:dir search;
-allow meta_tst mtd_device:chr_file { read write open };
 
 # Date: WK15.38
 # Purpose: M Migration for CCT linker fail
@@ -180,4 +178,3 @@ allow meta_tst fuse:file read;
 
 # Date: WK16.02
 # Purpose : for clear nand data
-allow meta_tst mtd_device:chr_file ioctl;

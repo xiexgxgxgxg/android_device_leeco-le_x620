@@ -188,7 +188,7 @@ TW_DEFAULT_LANGUAGE := en
 endif
 
 #Include
-TARGET_SPECIFIC_HEADER_PATH += $(DEVICE_PATH)/include
+TARGET_SPECIFIC_HEADER_PATH += device/leeco/le_x620/include
 
 TARGET_SYSTEM_PROP := $(LOCAL_PATH)/system.prop
 

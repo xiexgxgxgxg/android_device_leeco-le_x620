@@ -71,7 +71,7 @@ allow ipod input_device:file { open read write ioctl };
 allow ipod input_device:chr_file { open read write ioctl };
 allow ipod rtc_device:chr_file { open read write ioctl };
 allow ipod sysfs:file { open read write getattr };
-allow ipod alarm_device:chr_file write;
+allow ipod mtk_alarm_device:chr_file write;
 allow ipod system_server:unix_stream_socket connectto;
 allow ipod proc:file { open read write };
 allow ipod proc:dir { search getattr };

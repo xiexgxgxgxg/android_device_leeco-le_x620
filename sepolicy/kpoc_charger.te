@@ -42,7 +42,7 @@ allow healthd self:capability dac_override;
 allow healthd app_data_file:file write;
 allow healthd device:dir {open read write};
 allow kpoc_charger self:capability sys_boot;
-allow kpoc_charger alarm_device:chr_file write;
+allow kpoc_charger mtk_alarm_device:chr_file write;
 
 # Date : WK15.52
 # Operation : Migration

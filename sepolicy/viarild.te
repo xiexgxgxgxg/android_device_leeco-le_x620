@@ -21,7 +21,7 @@ allow viarild kernel:system module_request;
 unix_socket_connect(viarild, property, init)
 #set_prop(viarild, init)
 allow viarild self:capability { setuid net_admin net_raw };
-allow viarild alarm_device:chr_file rw_file_perms;
+allow viarild mtk_alarm_device:chr_file rw_file_perms;
 allow viarild cgroup:dir create_dir_perms;
 allow viarild radio_device:chr_file rw_file_perms;
 allow viarild radio_device:blk_file r_file_perms;

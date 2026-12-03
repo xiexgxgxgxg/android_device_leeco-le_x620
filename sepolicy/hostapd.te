@@ -5,13 +5,13 @@
 # Date: 2014/09/15
 # Operation: [Pre-SQC] Hotspot Manager cannot communicate with framework
 # Purpose: Add socket write permission for hostapd
-allow hostapd system_wpa_socket:sock_file write;
+allow hal_wifi_hostapd_default system_wpa_socket:sock_file write;
 
 
 # Date: 2014/10/13
 # Operation: [L-SQC] SELinux warning during whole chip reset
 # Purpose: kernel module netdev-ap0 gets invalid during whole chip reset, no impact to normal flow, dontaudit
-dontaudit hostapd kernel:system module_request;
+dontaudit hal_wifi_hostapd_default kernel:system module_request;
 
 # Nougat
-allow hostapd wifi_data_file:sock_file write;
+allow hal_wifi_hostapd_default wifi_data_file:sock_file write;

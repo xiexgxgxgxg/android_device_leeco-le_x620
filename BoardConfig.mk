@@ -191,6 +191,9 @@ TARGET_SPECIFIC_HEADER_PATH += device/leeco/le_x620/include
 
 TARGET_SYSTEM_PROP := $(LOCAL_PATH)/system.prop
 
+# Mount points for the legacy MediaTek partitions in fstab.mt6797.
+BOARD_ROOT_EXTRA_FOLDERS += protect_f protect_s nvdata nvcfg persist letvfingerprint
+
 # SELinux
 BOARD_SEPOLICY_DIRS := $(LOCAL_PATH)/sepolicy-min
 

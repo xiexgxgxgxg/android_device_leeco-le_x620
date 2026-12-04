@@ -37,6 +37,11 @@ PRODUCT_PACKAGES += \
     android.hardware.graphics.composer@2.1-service \
     vndservicemanager
 
+# Battery and charger reporting
+PRODUCT_PACKAGES += \
+    android.hardware.health@2.1-impl \
+    android.hardware.health@2.1-service
+
 # MTK Helpers
 PRODUCT_PACKAGES += \
     libccci_util \

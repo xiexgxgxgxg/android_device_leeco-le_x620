@@ -1,3 +1,7 @@
 /dev/gps(/.*)? u:object_r:mtk_gps_device:s0
 /dev/alarm u:object_r:mtk_alarm_device:s0
 /data/misc/gps(/.*)? u:object_r:mtk_gps_data_file:s0
+
+# MediaTek factory and meta boot mode init scripts.
+/factory_init(\.project)?\.rc u:object_r:rootfs:s0
+/meta_init(\.(modem|project))?\.rc u:object_r:rootfs:s0

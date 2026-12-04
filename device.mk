@@ -112,6 +112,14 @@ PRODUCT_PROPERTY_OVERRIDES += \
     persist.ril.log=0 \
     ro.disable.xlog=0
 
+# Keep a bounded boot log on data for recovery when USB ADB is unavailable.
+ifeq ($(TARGET_BUILD_VARIANT),eng)
+PRODUCT_SYSTEM_PROPERTIES += \
+    persist.logd.logpersistd=logcatd \
+    logd.logpersistd.rotate_kbytes=1024 \
+    logd.logpersistd.size=3
+endif
+
 # Recovery allowed devices
 TARGET_OTA_ASSERT_DEVICE := le_x6,le_x620,Le_X620,x620
 

@@ -17,7 +17,7 @@
 -->
 <resources xmlns:android="http://schemas.android.com/apk/res/android">
     <style name="Theme.Main" parent="@android:style/Theme.Material.Settings">
-        <item name="preferenceTheme">@android:style/Theme.Material.Settings</item>
+        <item name="preferenceTheme">@style/PreferenceThemeOverlay</item>
     </style>
 
     <style name="ThemeOverlay.SwitchBar" parent="@android:style/ThemeOverlay">

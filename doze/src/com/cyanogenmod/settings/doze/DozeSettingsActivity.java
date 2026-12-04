@@ -17,12 +17,11 @@
 
 package com.cyanogenmod.settings.doze;
 
+import android.app.Activity;
 import android.os.Bundle;
 import android.view.MenuItem;
 
-import com.android.settingslib.drawer.SettingsDrawerActivity;
-
-public class DozeSettingsActivity extends SettingsDrawerActivity {
+public class DozeSettingsActivity extends Activity {
 
     private static final String TAG_DOZE = "doze";
 
@@ -30,10 +29,11 @@ public class DozeSettingsActivity extends SettingsDrawerActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        setContentView(R.layout.doze);
         getActionBar().setDisplayHomeAsUpEnabled(true);
-        getFragmentManager().beginTransaction().replace(R.id.content_frame,
-                new DozeSettingsFragment(), TAG_DOZE).commit();
+        if (savedInstanceState == null) {
+            getFragmentManager().beginTransaction().replace(android.R.id.content,
+                    new DozeSettingsFragment(), TAG_DOZE).commit();
+        }
     }
 
     @Override

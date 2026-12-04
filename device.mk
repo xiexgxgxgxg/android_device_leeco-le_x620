@@ -114,7 +114,7 @@ PRODUCT_PROPERTY_OVERRIDES += \
 
 # Keep a bounded boot log on data for recovery when USB ADB is unavailable.
 ifeq ($(TARGET_BUILD_VARIANT),eng)
-PRODUCT_SYSTEM_PROPERTIES += \
+PRODUCT_SYSTEM_DEFAULT_PROPERTIES += \
     persist.logd.logpersistd=logcatd \
     logd.logpersistd.rotate_kbytes=1024 \
     logd.logpersistd.size=3

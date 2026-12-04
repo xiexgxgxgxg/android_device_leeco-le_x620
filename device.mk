@@ -113,7 +113,7 @@ PRODUCT_PROPERTY_OVERRIDES += \
     ro.disable.xlog=0
 
 # Recovery allowed devices
-TARGET_OTA_ASSERT_DEVICE := le_x6,le_x620,Le_X620
+TARGET_OTA_ASSERT_DEVICE := le_x6,le_x620,Le_X620,x620
 
 # BLOCK_BASED_OTA
 BLOCK_BASED_OTA := false

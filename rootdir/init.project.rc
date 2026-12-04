@@ -48,7 +48,6 @@ on post-fs-data
     chmod 0660 /dev/wmtdetect
     chown system system /dev/wmtdetect
 
-    mknod /dev/wmtWifi c 153 0
     chmod 0660 /dev/wmtWifi
     chown system system /dev/wmtWifi
 
@@ -123,11 +122,6 @@ on post-fs-data
 #Disable for one Single loader
 # Load WiFi Driver
 #   insmod /system/lib/modules/wlan_mt.ko
-
-# Char device for BT 3.0 HS
-    mknod /dev/ampc0 c 151 0
-    chown bluetooth bluetooth /dev/ampc0
-    chmod 0660 /dev/ampc0
 
 # T-Play
     chmod 0660 /dev/mtk_disp
@@ -207,7 +201,7 @@ service atcid-daemon-e /system/bin/atcid
 	disabled
 	oneshot
 
-on early_property:ro.build.type=eng
+on property:ro.build.type=eng
 start atci_service
 start atcid-daemon-e
 

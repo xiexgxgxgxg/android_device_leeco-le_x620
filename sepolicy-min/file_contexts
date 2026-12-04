@@ -5,3 +5,6 @@
 # MediaTek factory and meta boot mode init scripts.
 /factory_init(\.project)?\.rc u:object_r:rootfs:s0
 /meta_init(\.(modem|project))?\.rc u:object_r:rootfs:s0
+
+# Mount points on the system-as-root filesystem.
+/(letvfingerprint|nvcfg|nvdata|persist|protect_f|protect_s) u:object_r:rootfs:s0

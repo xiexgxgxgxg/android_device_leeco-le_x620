@@ -112,6 +112,11 @@ PRODUCT_PROPERTY_OVERRIDES += \
     persist.ril.log=0 \
     ro.disable.xlog=0
 
+# This FunctionFS driver rejects asynchronous USB reads from adbd.
+PRODUCT_SYSTEM_DEFAULT_PROPERTIES += \
+    ro.adb.nonblocking_ffs=false \
+    sys.usb.ffs.aio_compat=true
+
 # Keep a bounded boot log on data for recovery when USB ADB is unavailable.
 ifeq ($(TARGET_BUILD_VARIANT),eng)
 PRODUCT_SYSTEM_DEFAULT_PROPERTIES += \

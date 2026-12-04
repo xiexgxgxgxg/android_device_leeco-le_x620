@@ -1,0 +1,28 @@
+From 136e5d92ec8bbbcb8cec492f0dba54c69e9fad4b Mon Sep 17 00:00:00 2001
+From: xiexgxgxgxg <xiangtaozichidexie@gmail.com>
+Date: Fri, 4 Dec 2026 11:03:24 +0800
+Subject: [PATCH] build: Limit framework proto generator command length
+
+Change-Id: I2954b7f8da97cfb20fd0c569963972d046a3e953
+---
+ Android.bp | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/Android.bp b/Android.bp
+index ad0e6ca2c3d..ff94bd4298f 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -593,4 +593,6 @@ gensrcs {
+     name: "framework-javastream-protos",
+     depfile: true,
++    // Keep Soong commands below the host limit with long OUT_DIR paths.
++    shard_size: 40,
+
+     tools: [
+@@ -621,4 +623,6 @@ gensrcs {
+     name: "framework-cppstream-protos",
+     depfile: true,
++    // Keep Soong commands below the host limit with long OUT_DIR paths.
++    shard_size: 40,
+
+     tools: [

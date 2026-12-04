@@ -11,7 +11,6 @@ on early-init
 
 on init	
 	
-    export LD_PRELOAD libmtk_symbols.so
 
 	
     # BATTERY proc
@@ -876,6 +875,7 @@ on property:persist.uartconsole.enable=1
     write /proc/mtprintk 1
 	
 service mobile_log_d /system/bin/mobile_log_d
+    setenv LD_PRELOAD libmtk_symbols.so
     class main
 
 # MTK PR_DEBUG SWITCH
@@ -963,6 +963,7 @@ service audio-daemon /system/bin/audiocmdservice_atci
     oneshot
 
 service pq /system/bin/pq
+    setenv LD_PRELOAD libmtk_symbols.so
     class main
     user system
     group system graphics
@@ -1115,6 +1116,7 @@ service pppd_gprs /system/bin/pppd_dt /dev/ttyACM0 debug noauth refuse-eap usepe
 
 # GPS
 service agpsd /system/bin/mtk_agpsd
+    setenv LD_PRELOAD libmtk_symbols.so
     class main
     socket agpsd stream 660 gps system
     socket agpsd2 stream 660 gps inet
@@ -1139,6 +1141,7 @@ service mnld /system/xbin/mnld
     socket mnld stream 660 gps system
 	
 service ipod /system/bin/ipod
+    setenv LD_PRELOAD libmtk_symbols.so
     user root
     group root
     disabled
@@ -1266,11 +1269,13 @@ on property:ro.build.type=userdebug
     start emsvr_user
 
 service emsvr_user /system/bin/em_svr
+    setenv LD_PRELOAD libmtk_symbols.so
     disabled
     user system
     group system radio diag bluetooth
 
 service emsvr /system/bin/em_svr
+    setenv LD_PRELOAD libmtk_symbols.so
     disabled
     user root
     group bluetooth
@@ -1296,6 +1301,7 @@ service thermal_manager /system/bin/thermal_manager
     oneshot
 	
 service thermal /system/bin/thermal
+    setenv LD_PRELOAD libmtk_symbols.so
     class main
     user system
     group system
@@ -1329,6 +1335,7 @@ service MtkCodecService /system/bin/MtkCodecService
 	
 # GuiExt Server init
 service guiext-server /system/bin/guiext-server
+    setenv LD_PRELOAD libmtk_symbols.so
     class core
     user root
     group system graphics media

@@ -433,6 +433,7 @@ service encrypt /system/bin/vdc --wait cryptfs enablecrypto inplace default
     # encryption)
 
 service meta_tst /system/bin/meta_tst
+    setenv LD_PRELOAD libmtk_symbols.so
 
 service nvram_daemon /system/bin/nvram_daemon
     class main
@@ -447,6 +448,7 @@ service debuggerd64 /system/bin/debuggerd64
     class main
 
 service mobile_log_d /system/bin/mobile_log_d
+    setenv LD_PRELOAD libmtk_symbols.so
     class main
 
 on property:ro.boot.mblogenable=0    

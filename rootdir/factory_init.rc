@@ -561,6 +561,7 @@ service factory_with_image /system/bin/logwrapper /sbin/factory
     oneshot
 
 service mobile_log_d /system/bin/mobile_log_d
+    setenv LD_PRELOAD libmtk_symbols.so
 	class main
 
 #service hald /system/bin/hald

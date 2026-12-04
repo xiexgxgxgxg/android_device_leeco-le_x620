@@ -42,6 +42,11 @@ PRODUCT_PACKAGES += \
     android.hardware.graphics.composer@2.1-service \
     vndservicemanager
 
+# LCD backlight and notification LEDs
+PRODUCT_PACKAGES += \
+    android.hardware.light@2.0-impl \
+    android.hardware.light@2.0-service
+
 # Battery and charger reporting
 PRODUCT_PACKAGES += \
     android.hardware.health@2.1-impl \
@@ -58,7 +63,6 @@ PRODUCT_PACKAGES += \
     libgralloc_extra \
     libgui_ext \
     libion \
-    lights.mt6797 \
     libui_ext \
     libmtk_symbols
 

@@ -1,0 +1,221 @@
+From aef3ab96a06095f5c2e094b5867d4b3db54cd792 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?=E6=83=B3=E6=A1=83=E5=AD=90=E5=90=83=E7=9A=84=E5=B1=91?=
+ <xiangtaozichidexie@gmail.com>
+Date: Wed, 9 Dec 2026 18:52:22 +0800
+Subject: [PATCH] Support legacy MediaTek audio stream interfaces
+
+Change-Id: Ic2e93fff3efd2031c435b9e96be9b8c22fc89211
+---
+ .../all-versions/default/service/service.cpp  | 10 +++++-
+ audio/core/all-versions/default/Device.cpp    |  4 +++
+ audio/core/all-versions/default/StreamIn.cpp  | 35 +++++++++++++++++--
+ audio/core/all-versions/default/StreamOut.cpp |  8 +++++
+ .../default/include/core/default/Device.h     | 13 +++++--
+ 5 files changed, 65 insertions(+), 5 deletions(-)
+
+diff --git a/audio/common/all-versions/default/service/service.cpp b/audio/common/all-versions/default/service/service.cpp
+index 147d06220..ec8dfe416 100644
+--- a/audio/common/all-versions/default/service/service.cpp
++++ b/audio/common/all-versions/default/service/service.cpp
+@@ -16,7 +16,9 @@
+ 
+ #define LOG_TAG "audiohalservice"
+ 
++#include <stdlib.h>
+ #include <string>
++#include <unistd.h>
+ #include <vector>
+ 
+ #include <binder/ProcessState.h>
+@@ -44,7 +46,13 @@ static bool registerPassthroughServiceImplementations(Iter first, Iter last) {
+     return false;
+ }
+ 
+-int main(int /* argc */, char* /* argv */ []) {
++int main(int /* argc */, char* argv[]) {
++    if (property_get_bool("ro.audio.legacy_pre_oreo", false) &&
++        getenv("AUDIO_HAL_PRELOADED") == nullptr) {
++        setenv("AUDIO_HAL_PRELOADED", "1", 1);
++        setenv("LD_PRELOAD", "/system/lib/libutilscallstack.so:/system/lib/libmtk_symbols.so", 1);
++        execv("/vendor/bin/hw/android.hardware.audio.service", argv);
++    }
+     ::android::ProcessState::initWithDriver("/dev/vndbinder");
+     // start a threadpool for vndbinder interactions
+     ::android::ProcessState::self()->startThreadPool();
+diff --git a/audio/core/all-versions/default/Device.cpp b/audio/core/all-versions/default/Device.cpp
+index 6260ba197..9683ccfb5 100644
+--- a/audio/core/all-versions/default/Device.cpp
++++ b/audio/core/all-versions/default/Device.cpp
+@@ -382,6 +382,10 @@ Return<void> Device::debug(const hidl_handle& fd, const hidl_vec<hidl_string>& /
+ 
+ #if MAJOR_VERSION >= 4
+ Return<void> Device::getMicrophones(getMicrophones_cb _hidl_cb) {
++    if (isPre8Hal()) {
++        _hidl_cb(Result::NOT_SUPPORTED, {});
++        return Void();
++    }
+     Result retval = Result::NOT_SUPPORTED;
+     size_t actual_mics = AUDIO_MICROPHONE_MAX_COUNT;
+     audio_microphone_characteristic_t mic_array[AUDIO_MICROPHONE_MAX_COUNT];
+diff --git a/audio/core/all-versions/default/StreamIn.cpp b/audio/core/all-versions/default/StreamIn.cpp
+index d38e225c0..984a14c7c 100644
+--- a/audio/core/all-versions/default/StreamIn.cpp
++++ b/audio/core/all-versions/default/StreamIn.cpp
+@@ -42,7 +42,8 @@ class ReadThread : public Thread {
+    public:
+     // ReadThread's lifespan never exceeds StreamIn's lifespan.
+     ReadThread(std::atomic<bool>* stop, audio_stream_in_t* stream, StreamIn::CommandMQ* commandMQ,
+-               StreamIn::DataMQ* dataMQ, StreamIn::StatusMQ* statusMQ, EventFlag* efGroup)
++               StreamIn::DataMQ* dataMQ, StreamIn::StatusMQ* statusMQ, EventFlag* efGroup,
++               bool hasCapturePosition)
+         : Thread(false /*canCallJava*/),
+           mStop(stop),
+           mStream(stream),
+@@ -50,6 +51,7 @@ class ReadThread : public Thread {
+           mDataMQ(dataMQ),
+           mStatusMQ(statusMQ),
+           mEfGroup(efGroup),
++          mHasCapturePosition(hasCapturePosition),
+           mBuffer(nullptr) {}
+     bool init() {
+         mBuffer.reset(new (std::nothrow) uint8_t[mDataMQ->getQuantumCount()]);
+@@ -64,6 +66,12 @@ class ReadThread : public Thread {
+     StreamIn::DataMQ* mDataMQ;
+     StreamIn::StatusMQ* mStatusMQ;
+     EventFlag* mEfGroup;
++    // audio_stream_in_t::get_capture_position was added in
++    // AUDIO_DEVICE_API_VERSION_3_0 (Android 8.0).  A pre-3.0 HAL's struct ends
++    // before it, so simply reading the pointer runs off the end of the struct
++    // (the W2017 6.0.1 HAL reports a garbage pointer and the reader thread
++    // crashes at pc=0).
++    bool mHasCapturePosition;
+     std::unique_ptr<uint8_t[]> mBuffer;
+     IStreamIn::ReadParameters mParameters;
+     IStreamIn::ReadStatus mStatus;
+@@ -97,6 +105,12 @@ void ReadThread::doRead() {
+ }
+ 
+ void ReadThread::doGetCapturePosition() {
++    if (!mHasCapturePosition) {
++        mStatus.reply.capturePosition.frames = 0;
++        mStatus.reply.capturePosition.time = 0;
++        mStatus.retval = Result::NOT_SUPPORTED;
++        return;
++    }
+     mStatus.retval = StreamIn::getCapturePositionImpl(
+         mStream, &mStatus.reply.capturePosition.frames, &mStatus.reply.capturePosition.time);
+ }
+@@ -392,7 +406,8 @@ Return<void> StreamIn::prepareForReading(uint32_t frameSize, uint32_t framesCoun
+     // Create and launch the thread.
+     sp<ReadThread> tempReadThread =
+             new ReadThread(&mStopReadThread, mStream, tempCommandMQ.get(), tempDataMQ.get(),
+-                           tempStatusMQ.get(), tempElfGroup.get());
++                           tempStatusMQ.get(), tempElfGroup.get(),
++                           !mDevice->isPre8Hal());
+     if (!tempReadThread->init()) {
+         ALOGW("failed to start reader thread: %s", strerror(-status));
+         sendError(Result::INVALID_ARGUMENTS);
+@@ -453,6 +468,12 @@ Return<void> StreamIn::debug(const hidl_handle& fd, const hidl_vec<hidl_string>&
+ 
+ #if MAJOR_VERSION >= 4
+ Return<void> StreamIn::updateSinkMetadata(const SinkMetadata& sinkMetadata) {
++    // update_sink_metadata was added in AUDIO_DEVICE_API_VERSION_3_0
++    // (Android 8.0); a pre-3.0 audio_stream_in has no such field, so do not
++    // read it at all for the legacy 6.0.1 HAL.
++    if (mDevice->isPre8Hal()) {
++        return Void();  // legacy HAL has no metadata support
++    }
+     if (mStream->update_sink_metadata == nullptr) {
+         return Void();  // not supported by the HAL
+     }
+@@ -482,6 +503,10 @@ Return<void> StreamIn::updateSinkMetadata(const SinkMetadata& sinkMetadata) {
+ }
+ 
+ Return<void> StreamIn::getActiveMicrophones(getActiveMicrophones_cb _hidl_cb) {
++    if (mDevice->isPre8Hal()) {
++        _hidl_cb(Result::NOT_SUPPORTED, {});
++        return Void();
++    }
+     Result retval = Result::NOT_SUPPORTED;
+     size_t actual_mics = AUDIO_MICROPHONE_MAX_COUNT;
+     audio_microphone_characteristic_t mic_array[AUDIO_MICROPHONE_MAX_COUNT];
+@@ -503,6 +528,9 @@ Return<void> StreamIn::getActiveMicrophones(getActiveMicrophones_cb _hidl_cb) {
+ 
+ #if MAJOR_VERSION >= 5
+ Return<Result> StreamIn::setMicrophoneDirection(MicrophoneDirection direction) {
++    if (mDevice->isPre8Hal()) {
++        return Result::NOT_SUPPORTED;
++    }
+     if (mStream->set_microphone_direction == nullptr) {
+         return Result::NOT_SUPPORTED;
+     }
+@@ -517,6 +545,9 @@ Return<Result> StreamIn::setMicrophoneDirection(MicrophoneDirection direction) {
+ }
+ 
+ Return<Result> StreamIn::setMicrophoneFieldDimension(float zoom) {
++    if (mDevice->isPre8Hal()) {
++        return Result::NOT_SUPPORTED;
++    }
+     if (mStream->set_microphone_field_dimension == nullptr) {
+         return Result::NOT_SUPPORTED;
+     }
+diff --git a/audio/core/all-versions/default/StreamOut.cpp b/audio/core/all-versions/default/StreamOut.cpp
+index af3307aaa..37da533a1 100644
+--- a/audio/core/all-versions/default/StreamOut.cpp
++++ b/audio/core/all-versions/default/StreamOut.cpp
+@@ -562,6 +562,14 @@ Return<void> StreamOut::debug(const hidl_handle& fd, const hidl_vec<hidl_string>
+ 
+ #if MAJOR_VERSION >= 4
+ Return<void> StreamOut::updateSourceMetadata(const SourceMetadata& sourceMetadata) {
++    // update_source_metadata was added to audio_stream_out in
++    // AUDIO_DEVICE_API_VERSION_3_0 (Android 8.0).  A pre-3.0 HAL's
++    // audio_stream_out ends before that field, so even reading the pointer
++    // runs off the end of the struct (the W2017 6.0.1 HAL crashes at
++    // 0xbb80).  Check the device API version before touching the field.
++    if (mDevice->isPre8Hal()) {
++        return Void();  // legacy HAL has no metadata support
++    }
+     if (mStream->update_source_metadata == nullptr) {
+         return Void();  // not supported by the HAL
+     }
+diff --git a/audio/core/all-versions/default/include/core/default/Device.h b/audio/core/all-versions/default/include/core/default/Device.h
+index b0e72d960..05356fae9 100644
+--- a/audio/core/all-versions/default/include/core/default/Device.h
++++ b/audio/core/all-versions/default/include/core/default/Device.h
+@@ -23,6 +23,7 @@
+ 
+ #include <memory>
+ 
++#include <cutils/properties.h>
+ #include <hardware/audio.h>
+ #include <media/AudioParameter.h>
+ 
+@@ -130,6 +131,16 @@ struct Device : public IDevice, public ParametersUtil {
+     void closeInputStream(audio_stream_in_t* stream);
+     void closeOutputStream(audio_stream_out_t* stream);
+     audio_hw_device_t* device() const { return mDevice; }
++    // HAL API version (audio_hw_device_t::common.version).  StreamOut/StreamIn
++    // use it to avoid reading metadata fields that pre-3.0 HALs do not have.
++    uint32_t version() const { return mDevice->common.version; }
++    // Pre-Oreo 3.0 HALs (such as MT6797 Android 6.0) report version 3.0 for
++    // create_audio_patch support but still end audio_stream_out/in before
++    // Android 8/9 metadata and microphone extension fields.
++    bool isPre8Hal() const {
++        static const bool legacy = property_get_bool("ro.audio.legacy_pre_oreo", false);
++        return version() < AUDIO_DEVICE_API_VERSION_3_0 || legacy;
++    }
+ 
+   private:
+     bool mIsClosed;
+@@ -146,8 +157,6 @@ struct Device : public IDevice, public ParametersUtil {
+     // Methods from ParametersUtil.
+     char* halGetParameters(const char* keys) override;
+     int halSetParameters(const char* keysAndValues) override;
+-
+-    uint32_t version() const { return mDevice->common.version; }
+ };
+ 
+ }  // namespace implementation
+-- 
+2.53.0
+

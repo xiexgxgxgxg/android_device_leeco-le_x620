@@ -1,0 +1,37 @@
+From ea0ce78aab96cdc0adc38ee76bb39438294ce516 Mon Sep 17 00:00:00 2001
+From: xiexgxgxgxg <xiangtaozichidexie@gmail.com>
+Date: Wed, 9 Dec 2026 18:42:45 +0800
+Subject: [PATCH] Skip LE data length queries on affected controllers
+
+Change-Id: Ic32cd1dd17d6c9fbb7e1f410fc6979862f8e6752
+---
+ device/src/controller.cc | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/device/src/controller.cc b/device/src/controller.cc
+index ce19f5ca3..32f418a70 100644
+--- a/device/src/controller.cc
++++ b/device/src/controller.cc
+@@ -21,6 +21,7 @@
+ #include "device/include/controller.h"
+ 
+ #include <base/logging.h>
++#include <cutils/properties.h>
+ 
+ #include "bt_target.h"
+ #include "bt_types.h"
+@@ -230,6 +231,11 @@ static future_t* start_up(void) {
+           response, &ble_resolving_list_max_size);
+     }
+ 
++    // The MT6797 firmware advertises LE data length extension but hangs
++    // on LE Read Maximum Data Length.
++    if (property_get_bool("ro.vendor.bluetooth.le_data_length_broken", false)) {
++      features_ble.as_array[0] &= ~0x20;
++    }
+     if (HCI_LE_DATA_LEN_EXT_SUPPORTED(features_ble.as_array)) {
+       response =
+           AWAIT_COMMAND(packet_factory->make_ble_read_maximum_data_length());
+-- 
+2.53.0
+

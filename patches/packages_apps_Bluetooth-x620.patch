@@ -1,0 +1,72 @@
+From 5f6b634685da79da5290d6b48366f63f101aa60b Mon Sep 17 00:00:00 2001
+From: xiexgxgxgxg <xiangtaozichidexie@gmail.com>
+Date: Wed, 9 Dec 2026 18:42:45 +0800
+Subject: [PATCH] Fade the Bluetooth incoming file confirmation dialog
+
+Change-Id: I37feda0850f13250a4a111e0904ae2fc03decf3e
+---
+ res/anim/opp_confirm_fade_in.xml                       |  4 ++++
+ res/anim/opp_confirm_fade_out.xml                      |  4 ++++
+ res/values/styles.xml                                  | 10 ++++++++++
+ .../opp/BluetoothOppIncomingFileConfirmActivity.java   |  2 +-
+ 4 files changed, 19 insertions(+), 1 deletion(-)
+ create mode 100644 res/anim/opp_confirm_fade_in.xml
+ create mode 100644 res/anim/opp_confirm_fade_out.xml
+
+diff --git a/res/anim/opp_confirm_fade_in.xml b/res/anim/opp_confirm_fade_in.xml
+new file mode 100644
+index 000000000..616f68691
+--- /dev/null
++++ b/res/anim/opp_confirm_fade_in.xml
+@@ -0,0 +1,4 @@
++<alpha xmlns:android="http://schemas.android.com/apk/res/android"
++    android:fromAlpha="0"
++    android:toAlpha="1"
++    android:duration="120" />
+diff --git a/res/anim/opp_confirm_fade_out.xml b/res/anim/opp_confirm_fade_out.xml
+new file mode 100644
+index 000000000..3e4eb1252
+--- /dev/null
++++ b/res/anim/opp_confirm_fade_out.xml
+@@ -0,0 +1,4 @@
++<alpha xmlns:android="http://schemas.android.com/apk/res/android"
++    android:fromAlpha="1"
++    android:toAlpha="0"
++    android:duration="90" />
+diff --git a/res/values/styles.xml b/res/values/styles.xml
+index 91f402dc5..76abd0e4c 100644
+--- a/res/values/styles.xml
++++ b/res/values/styles.xml
+@@ -23,6 +23,16 @@
+         <item name="android:backgroundDimEnabled">true</item>
+     </style>
+ 
++    <style name="Theme.Bluetooth.IncomingFileConfirmation"
++        parent="Theme.Material.Settings.Floating">
++        <item name="android:windowAnimationStyle">@style/Animation.Bluetooth.IncomingFileConfirmation</item>
++    </style>
++
++    <style name="Animation.Bluetooth.IncomingFileConfirmation" parent="@android:style/Animation.Dialog">
++        <item name="android:windowEnterAnimation">@anim/opp_confirm_fade_in</item>
++        <item name="android:windowExitAnimation">@anim/opp_confirm_fade_out</item>
++    </style>
++
+     <style name="file_transfer_item_label">
+         <item name="android:layout_width">match_parent</item>
+         <item name="android:layout_height">wrap_content</item>
+diff --git a/src/com/android/bluetooth/opp/BluetoothOppIncomingFileConfirmActivity.java b/src/com/android/bluetooth/opp/BluetoothOppIncomingFileConfirmActivity.java
+index 28e6b991e..6944a0009 100644
+--- a/src/com/android/bluetooth/opp/BluetoothOppIncomingFileConfirmActivity.java
++++ b/src/com/android/bluetooth/opp/BluetoothOppIncomingFileConfirmActivity.java
+@@ -89,7 +89,7 @@ public class BluetoothOppIncomingFileConfirmActivity extends AlertActivity
+ 
+     @Override
+     protected void onCreate(Bundle savedInstanceState) {
+-        setTheme(R.style.Theme_Material_Settings_Floating);
++        setTheme(R.style.Theme_Bluetooth_IncomingFileConfirmation);
+         if (V) {
+             Log.d(TAG, "onCreate(): action = " + getIntent().getAction());
+         }
+-- 
+2.53.0
+

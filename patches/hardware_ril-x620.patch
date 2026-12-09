@@ -1,0 +1,92 @@
+From e5722e1c5c51fb6f2e732e01c019e753c5f6dae6 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?=E6=83=B3=E6=A1=83=E5=AD=90=E5=90=83=E7=9A=84=E5=B1=91?=
+ <xiangtaozichidexie@gmail.com>
+Date: Wed, 9 Dec 2026 18:52:22 +0800
+Subject: [PATCH] Start the MT6797 radio with the X620 RIL compatibility
+ library
+
+Change-Id: I6c3431504f43e8c777f224af467f5ff6adf37d48
+---
+ rild/Android.mk      | 19 +++++++++++++++----
+ rild/rild.c          |  6 ++++++
+ rild/rild.le_x620.rc |  7 +++++++
+ 3 files changed, 28 insertions(+), 4 deletions(-)
+ create mode 100644 rild/rild.le_x620.rc
+
+diff --git a/rild/Android.mk b/rild/Android.mk
+index 55f2a18..624253c 100644
+--- a/rild/Android.mk
++++ b/rild/Android.mk
+@@ -8,7 +8,19 @@ include $(CLEAR_VARS)
+ LOCAL_SRC_FILES:= \
+ 	rild.c
+ 
+-LOCAL_SHARED_LIBRARIES := \
++LOCAL_CFLAGS := -DRIL_SHLIB
++LOCAL_CFLAGS += -Wall -Wextra -Werror
++
++# Device-specific RIL shims must precede libril.so in DT_NEEDED so symbol
++# interposition wins during dlopen of the vendor RIL blob.
++LOCAL_SHARED_LIBRARIES :=
++
++ifeq ($(TARGET_DEVICE),le_x620)
++LOCAL_SHARED_LIBRARIES += libril_x620_shim
++LOCAL_CFLAGS += -DENABLE_X620_RIL_SHIM
++endif
++
++LOCAL_SHARED_LIBRARIES += \
+ 	libcutils \
+ 	libdl \
+ 	liblog \
+@@ -18,9 +30,6 @@ LOCAL_SHARED_LIBRARIES := \
+ LOCAL_WHOLE_STATIC_LIBRARIES := \
+ 	librilutils
+ 
+-LOCAL_CFLAGS := -DRIL_SHLIB
+-LOCAL_CFLAGS += -Wall -Wextra -Werror
+-
+ ifeq ($(SIM_COUNT), 2)
+     LOCAL_CFLAGS += -DANDROID_MULTI_SIM
+     LOCAL_CFLAGS += -DANDROID_SIM_COUNT_2
+@@ -32,6 +41,8 @@ LOCAL_MODULE:= rild
+ ifeq ($(PRODUCT_COMPATIBLE_PROPERTY),true)
+ LOCAL_INIT_RC := rild.rc
+ LOCAL_CFLAGS += -DPRODUCT_COMPATIBLE_PROPERTY
++else ifeq ($(TARGET_DEVICE),le_x620)
++LOCAL_INIT_RC := rild.le_x620.rc
+ else
+ LOCAL_INIT_RC := rild.legacy.rc
+ endif
+diff --git a/rild/rild.c b/rild/rild.c
+index f135e4e..1473d1a 100644
+--- a/rild/rild.c
++++ b/rild/rild.c
+@@ -35,6 +35,12 @@
+ #include <sys/types.h>
+ #include <libril/ril_ex.h>
+ 
++#ifdef ENABLE_X620_RIL_SHIM
++extern int ifc_ccmni_md_cfg(const char* ifname, int md_id);
++__attribute__((used)) static void* const g_x620_ril_shim_anchor =
++        (void*)&ifc_ccmni_md_cfg;
++#endif
++
+ #if defined(PRODUCT_COMPATIBLE_PROPERTY)
+ #define LIB_PATH_PROPERTY   "vendor.rild.libpath"
+ #define LIB_ARGS_PROPERTY   "vendor.rild.libargs"
+diff --git a/rild/rild.le_x620.rc b/rild/rild.le_x620.rc
+new file mode 100644
+index 0000000..f8b6b67
+--- /dev/null
++++ b/rild/rild.le_x620.rc
+@@ -0,0 +1,7 @@
++# The MediaTek mux starts this service after setting up the modem channels.
++service ril-daemon-mtk /vendor/bin/hw/rild
++    class main
++    user radio
++    group radio cache inet misc audio log readproc wakelock
++    capabilities BLOCK_SUSPEND NET_ADMIN NET_RAW
++    disabled
+-- 
+2.53.0
+

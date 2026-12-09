@@ -1,0 +1,41 @@
+From befada4310bade3de81bf5bed8de1d5b6b384902 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?=E6=83=B3=E6=A1=83=E5=AD=90=E5=90=83=E7=9A=84=E5=B1=91?=
+ <xiangtaozichidexie@gmail.com>
+Date: Wed, 9 Dec 2026 18:42:45 +0800
+Subject: [PATCH] Read factory Bluetooth addresses from a binary NVRAM file
+
+Change-Id: Ia04f30b5b50850c602b2e88f56cd2fc23af0c7aa
+---
+ bluetooth/1.0/default/bluetooth_address.cc | 16 ++++++++++++++++
+ 1 file changed, 16 insertions(+)
+
+diff --git a/bluetooth/1.0/default/bluetooth_address.cc b/bluetooth/1.0/default/bluetooth_address.cc
+index 93a546995..46083ad9d 100644
+--- a/bluetooth/1.0/default/bluetooth_address.cc
++++ b/bluetooth/1.0/default/bluetooth_address.cc
+@@ -81,6 +81,22 @@ bool BluetoothAddress::get_local_address(uint8_t* local_addr) {
+     return true;
+   }
+ 
++  // Some controllers store the factory address as the first six raw bytes.
++  if (property_get("ro.vendor.bluetooth.factory_bdaddr_file", property, NULL)) {
++    int addr_fd = open(property, O_RDONLY | O_CLOEXEC);
++    if (addr_fd != -1) {
++      uint8_t address[kBytes];
++      ssize_t bytes_read = TEMP_FAILURE_RETRY(read(addr_fd, address, sizeof(address)));
++      close(addr_fd);
++      const uint8_t zero_bdaddr[kBytes] = {};
++      if (bytes_read == kBytes && !(address[0] & 1) &&
++          memcmp(address, zero_bdaddr, sizeof(address)) != 0) {
++        memcpy(local_addr, address, sizeof(address));
++        return true;
++      }
++    }
++  }
++
+   // No factory BDADDR found. Look for a previously stored BDA.
+   if (property_get(PERSIST_BDADDR_PROPERTY, property, NULL) &&
+       string_to_bytes(property, local_addr)) {
+-- 
+2.53.0
+

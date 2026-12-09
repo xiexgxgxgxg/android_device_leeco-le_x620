@@ -40,6 +40,7 @@ on post-fs-data
     setprop vold.post_fs_data_done 1
 
 service gsm0710muxd /system/bin/gsm0710muxd -s /dev/ttyC0 -f 512 -n 8 -m basic
+    setenv LD_PRELOAD libmtk_symbols.so
     class core
     user root
     group radio cache inet misc
@@ -47,35 +48,37 @@ service gsm0710muxd /system/bin/gsm0710muxd -s /dev/ttyC0 -f 512 -n 8 -m basic
     oneshot
     
 service muxreport-daemon /system/bin/muxreport
+    setenv LD_PRELOAD libmtk_symbols.so
     class core
     user radio
     group radio cache inet misc
     disabled
     oneshot
 
-service ril-daemon-mtk /system/bin/mtkrild
-    class core
-    socket rild stream 660 root radio
-    socket rild2 stream 660 root radio
-    socket rild3 stream 660 root radio
-    socket rild4 stream 660 root radio
-    socket rild-ims stream 660 root radio
-    socket rild-debug stream 660 radio system
-    socket rild-oem stream 660 radio system
-    socket rild-mtk-ut stream 660 radio net_bt
-    socket rild-mtk-ut-2 stream 660 radio net_bt
-    socket rild-mtk-modem stream 660 radio system
-    socket rild-atci stream 660 root radio
-    socket rild-mal stream 660 radio system
-    socket rild-mal-at stream 660 radio system
-    socket rild-vsim stream 660 root radio
-    socket rild-mbim stream 660 root radio
-    socket sap_uim_socket1 stream 660 bluetooth bluetooth
-    socket sap_uim_socket2 stream 660 bluetooth bluetooth
-    user root
-    group radio cache inet misc audio sdcard_r sdcard_rw log system
-    disabled
-    oneshot
+# Handled by /vendor/bin/hw/rild (HIDL IRadio) via libril_x620_shim.so.
+# service ril-daemon-mtk /system/bin/mtkrild
+#     class core
+#     socket rild stream 660 root radio
+#     socket rild2 stream 660 root radio
+#     socket rild3 stream 660 root radio
+#     socket rild4 stream 660 root radio
+#     socket rild-ims stream 660 root radio
+#     socket rild-debug stream 660 radio system
+#     socket rild-oem stream 660 radio system
+#     socket rild-mtk-ut stream 660 radio net_bt
+#     socket rild-mtk-ut-2 stream 660 radio net_bt
+#     socket rild-mtk-modem stream 660 radio system
+#     socket rild-atci stream 660 root radio
+#     socket rild-mal stream 660 radio system
+#     socket rild-mal-at stream 660 radio system
+#     socket rild-vsim stream 660 root radio
+#     socket rild-mbim stream 660 root radio
+#     socket sap_uim_socket1 stream 660 bluetooth bluetooth
+#     socket sap_uim_socket2 stream 660 bluetooth bluetooth
+#     user root
+#     group radio cache inet misc audio sdcard_r sdcard_rw log system
+#     disabled
+#     oneshot
 
 service md_minilog_util /system/bin/md_minilog_util
     user radio
@@ -84,6 +87,7 @@ service md_minilog_util /system/bin/md_minilog_util
 
 #VIA RILD service
 service viarild /system/bin/viarild -l /system/lib/libviatelecom-withuim-ril.so -- -d /dev/ttySDIO4
+    setenv LD_PRELOAD libmtk_symbols.so
     class core
     socket rild-via stream 660 radio radio
     socket msap_c2k_socket1 stream 660 radio radio
@@ -109,24 +113,28 @@ service permission_check /system/bin/permission_check
     oneshot
 
 service ccci_fsd /system/bin/ccci_fsd 0
+    setenv LD_PRELOAD libmtk_symbols.so
     user radio
     group radio system
     class core
     oneshot
 
 service ccci_mdinit /system/bin/ccci_mdinit 0
+    setenv LD_PRELOAD libmtk_symbols.so
     user system
     group radio system
     class core
     oneshot
 
 service ccci3_fsd /system/bin/ccci_fsd 2
+    setenv LD_PRELOAD libmtk_symbols.so
     user radio
     group  radio system
     class core
     oneshot
 
 service ccci3_mdinit /system/bin/ccci_mdinit 2
+    setenv LD_PRELOAD libmtk_symbols.so
     user system
     group radio system
     class core

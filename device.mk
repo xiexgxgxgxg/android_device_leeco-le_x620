@@ -15,7 +15,7 @@ PRODUCT_CHARACTERISTICS := nosdcard
 
 # Audio policy & codec
 PRODUCT_COPY_FILES += \
-    frameworks/av/services/audiopolicy/config/audio_policy_configuration.xml:system/etc/audio_policy_configuration.xml \
+    $(LOCAL_PATH)/configs/audio/audio_policy_configuration.xml:system/etc/audio_policy_configuration.xml \
     frameworks/av/services/audiopolicy/config/a2dp_in_audio_policy_configuration.xml:system/etc/a2dp_in_audio_policy_configuration.xml \
     frameworks/av/services/audiopolicy/config/bluetooth_audio_policy_configuration.xml:system/etc/bluetooth_audio_policy_configuration.xml \
     frameworks/av/services/audiopolicy/config/msd_audio_policy_configuration.xml:system/etc/msd_audio_policy_configuration.xml \
@@ -59,12 +59,12 @@ PRODUCT_PACKAGES += \
 
 # MTK Helpers
 PRODUCT_PACKAGES += \
-    libccci_util \
     libgralloc_extra \
     libgui_ext \
     libion \
     libui_ext \
-    libmtk_symbols
+    libmtk_symbols \
+    libril_x620_shim
 
 # GPS
 PRODUCT_PACKAGES += \

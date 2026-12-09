@@ -861,11 +861,13 @@ on property:vold.decrypt=trigger_shutdown_framework
     start swapoff_action
 
 service stop_modem /system/bin/md_ctrl 0
+    setenv LD_PRELOAD libmtk_symbols.so
     class main
     disabled
     oneshot
 
 service start_modem /system/bin/md_ctrl 1
+    setenv LD_PRELOAD libmtk_symbols.so
     class main
     disabled
     oneshot
@@ -915,6 +917,7 @@ service gas_srv /system/bin/gas_srv
     disabled
 
 service nvram_daemon /system/bin/nvram_daemon
+    setenv LD_PRELOAD libmtk_symbols.so
     class main
     user root
     group system
@@ -1267,6 +1270,7 @@ service shutdown /system/bin/shutdown
     disabled
 
 service NvRAMAgent /system/bin/nvram_agent_binder
+    setenv LD_PRELOAD libmtk_symbols.so
     class main
     user root
     group system
@@ -1306,6 +1310,7 @@ service batterywarning /system/bin/batterywarning
     group shell
 
 service MtkCodecService /system/bin/MtkCodecService
+    setenv LD_PRELOAD libmtk_symbols.so
     class main
     user system
     group audio camera media sdcard_r

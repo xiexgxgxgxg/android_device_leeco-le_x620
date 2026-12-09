@@ -24,6 +24,7 @@ on property:persist.chiptest.enable=1
     setprop ril.mal 2
 
 service mal-daemon /system/bin/mtkmal
+    setenv LD_PRELOAD libmtk_symbols.so
     class core
     socket mal-mfi stream 660 root radio
     socket volte_imsm stream 660 root radio
@@ -31,6 +32,7 @@ service mal-daemon /system/bin/mtkmal
     group radio cache inet misc log system wifi
 
 service md-daemon /system/bin/mtkmal
+    setenv LD_PRELOAD libmtk_symbols.so
     socket mal-mfi-dongle stream 660 root radio
     user root
     group radio cache inet misc log system wifi

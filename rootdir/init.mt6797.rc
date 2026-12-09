@@ -896,25 +896,8 @@ on property:debug.MB.prdebug=0
 #    oneshot
 #    keycodes 114 115 116
 	
-# start ged_srv
 on property:sys.boot_completed=1
     setprop mtk.cpu.boost.disable 0
-    start ged_srv
-
-service ged_srv /system/bin/ged_srv
-    class core
-    user system
-    group system
-    disabled
-
-on property:sys.boot_completed=1
-    start gas_srv
-
-service gas_srv /system/bin/gas_srv
-    class core
-    user system
-    group system
-    disabled
 
 service nvram_daemon /system/bin/nvram_daemon
     setenv LD_PRELOAD libmtk_symbols.so
@@ -965,12 +948,6 @@ service audio-daemon /system/bin/audiocmdservice_atci
     disabled
     oneshot
 
-service pq /system/bin/pq
-    setenv LD_PRELOAD libmtk_symbols.so
-    class main
-    user system
-    group system graphics
-	
 service aal /system/bin/aal
     class main
     user system

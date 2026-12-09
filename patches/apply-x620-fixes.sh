@@ -21,3 +21,4 @@ apply_patch hardware/ril hardware_ril-x620.patch
 apply_patch system/bt system_bt-x620.patch
 apply_patch packages/apps/Bluetooth packages_apps_Bluetooth-x620.patch
 apply_patch packages/apps/Settings packages_apps_Settings-x620.patch
+apply_patch frameworks/native frameworks_native-x620-wallpaper.patch

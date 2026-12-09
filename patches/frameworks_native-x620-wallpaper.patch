@@ -1,0 +1,32 @@
+From ca6986299da95f46b9b34863043c76bd027a2466 Mon Sep 17 00:00:00 2001
+From: xiexgxgxgxg <xiangtaozichidexie@gmail.com>
+Date: Wed, 9 Dec 2026 20:57:55 +0800
+Subject: [PATCH] Allow the device to composite wallpaper through the GPU
+
+Change-Id: I7b2a812dd04890a8cb331e87e171e0590edc61f6
+---
+ services/surfaceflinger/Layer.cpp | 7 ++++++-
+ 1 file changed, 6 insertions(+), 1 deletion(-)
+
+diff --git a/services/surfaceflinger/Layer.cpp b/services/surfaceflinger/Layer.cpp
+index c05b52514..4f7e5c84b 100644
+--- a/services/surfaceflinger/Layer.cpp
++++ b/services/surfaceflinger/Layer.cpp
+@@ -536,8 +536,13 @@ void Layer::preparePerFrameCompositionState() {
+     compositionState->isOpaque =
+             isOpaque(drawingState) && !usesRoundedCorners && getAlpha() == 1.0_hf;
+ 
++    // The legacy composer can lose a wallpaper overlay during a window transition.
++    const bool forceWallpaperClient = mWindowType == InputWindowInfo::TYPE_WALLPAPER &&
++            !compositionState->hasProtectedContent &&
++            property_get_bool("ro.surface_flinger.force_wallpaper_client_composition", false);
++
+     // Force client composition for special cases known only to the front-end.
+-    if (isHdrY410() || usesRoundedCorners || drawShadows()) {
++    if (isHdrY410() || usesRoundedCorners || drawShadows() || forceWallpaperClient) {
+         compositionState->forceClientComposition = true;
+     }
+ }
+-- 
+2.53.0
+

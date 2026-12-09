@@ -265,6 +265,7 @@ PRODUCT_COPY_FILES += \
 # Dalvik/HWUI
 # Queue one extra UI frame while the legacy display composer releases buffers.
 PRODUCT_SYSTEM_PROPERTIES += ro.hwui.render_ahead=1
+PRODUCT_SYSTEM_PROPERTIES += ro.surface_flinger.force_wallpaper_client_composition=true
 $(call inherit-product, frameworks/native/build/phone-xhdpi-2048-dalvik-heap.mk)
 
 # Call hwui memory config

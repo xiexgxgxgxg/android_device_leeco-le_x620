@@ -258,22 +258,10 @@ on property:persist.sys.le_fast_chrg_enable=0
     write /sys/class/power_supply/bq25890h/disable_quick_charge 1
 # add by letv for reduced power rate when normal charge be selected end 
 
-# goodix fingerprint
-service goodixfpd /system/bin/goodixfingerprintd
-    class main
-    user system
-    group system
-
 # ir detect
 service irchipd /system/bin/irchipd /dev/ttyMT1 115200
     class main
     oneshot
-
-service fingerprintd /system/bin/fingerprintd
-    class main
-    user system
-    group system
-# goodix fingerprint end
 
 service tinyproxy /system/bin/tinyproxy
     class main

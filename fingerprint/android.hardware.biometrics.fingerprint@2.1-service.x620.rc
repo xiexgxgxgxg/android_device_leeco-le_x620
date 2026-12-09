@@ -1,0 +1,6 @@
+service vendor.x620-fingerprint /system/bin/hw/android.hardware.biometrics.fingerprint@2.1-service.x620
+    interface android.hardware.biometrics.fingerprint@2.1::IBiometricsFingerprint default
+    class late_start
+    user system
+    group system
+    seclabel u:r:hal_fingerprint_default:s0

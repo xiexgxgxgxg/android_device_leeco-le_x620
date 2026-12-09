@@ -1,0 +1,16 @@
+cc_binary {
+    name: "android.hardware.biometrics.fingerprint@2.1-service.x620",
+    defaults: ["hidl_defaults"],
+    compile_multilib: "64",
+    init_rc: ["android.hardware.biometrics.fingerprint@2.1-service.x620.rc"],
+    header_libs: ["libhardware_headers"],
+    relative_install_path: "hw",
+    srcs: ["BiometricsFingerprint.cpp", "service.cpp"],
+    shared_libs: [
+        "android.hardware.biometrics.fingerprint@2.1",
+        "libdl",
+        "libhidlbase",
+        "liblog",
+        "libutils",
+    ],
+}

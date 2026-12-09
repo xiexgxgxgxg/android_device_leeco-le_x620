@@ -57,6 +57,9 @@ PRODUCT_PACKAGES += \
     android.hardware.keymaster@3.0-impl \
     android.hardware.keymaster@3.0-service
 
+# Goodix fingerprint adapter
+PRODUCT_PACKAGES += android.hardware.biometrics.fingerprint@2.1-service.x620
+
 # MTK Helpers
 PRODUCT_PACKAGES += \
     libgralloc_extra \

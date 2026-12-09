@@ -31,7 +31,8 @@ wifi.direct.interface=p2p0
 
 
 # Graphic
-debug.hwui.render_dirty_regions=false
+# Use preserved EGL buffers to avoid Mali-T880 damage-region corruption.
+debug.hwui.use_buffer_age=false
 ro.opengles.version=196609
 ro.kernel.qemu.gles=0
 ro.sf.lcd_density=420

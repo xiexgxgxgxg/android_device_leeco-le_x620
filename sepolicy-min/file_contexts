@@ -8,3 +8,6 @@
 
 # Mount points on the system-as-root filesystem.
 /(letvfingerprint|nvcfg|nvdata|persist|protect_f|protect_s) u:object_r:rootfs:s0
+
+# The X620 uses the 32-bit MediaTek Bluetooth vendor library.
+/(vendor|system/vendor)/bin/hw/android\.hardware\.bluetooth@1\.0-service\.le_x620 u:object_r:hal_bluetooth_default_exec:s0

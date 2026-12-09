@@ -1,0 +1,4 @@
+<resources>
+    <!-- The legacy MT6797 driver does not support SAE. -->
+    <bool name="config_wifiSaeUpgradeEnabled">false</bool>
+</resources>

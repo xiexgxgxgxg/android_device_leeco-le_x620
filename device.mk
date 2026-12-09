@@ -119,12 +119,22 @@ PRODUCT_PROPERTY_OVERRIDES += \
 SIM_COUNT := 2
 PRODUCT_PROPERTY_OVERRIDES += ro.telephony.sim.count=$(SIM_COUNT)
 
-# WiFi
+# Wi-Fi and Bluetooth
 PRODUCT_PACKAGES += \
+    android.hardware.bluetooth@1.0-service.le_x620 \
+    android.hardware.wifi@1.0-service \
+    LeX620WifiOverlay \
     lib_driver_cmd_mt66xx \
     hostapd \
     libwpa_client \
     wpa_supplicant
+
+PRODUCT_COPY_FILES += \
+    vendor/leeco/le_x620/system/etc/firmware/WIFI_RAM_CODE_6797:$(TARGET_COPY_OUT_VENDOR)/firmware/WIFI_RAM_CODE_6797
+
+PRODUCT_VENDOR_PROPERTIES += \
+    ro.vendor.bluetooth.le_data_length_broken=true \
+    ro.vendor.bluetooth.factory_bdaddr_file=/nvdata/APCFG/APRDEB/BT_Addr
 
 # Default.prop
 PRODUCT_SYSTEM_PROPERTIES += \

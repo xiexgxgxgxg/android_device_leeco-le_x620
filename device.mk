@@ -263,6 +263,8 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/thermal/.thermal_policy_03:system/etc/.tp/.thermal_policy_03 \
 
 # Dalvik/HWUI
+# Queue one extra UI frame while the legacy display composer releases buffers.
+PRODUCT_SYSTEM_PROPERTIES += ro.hwui.render_ahead=1
 $(call inherit-product, frameworks/native/build/phone-xhdpi-2048-dalvik-heap.mk)
 
 # Call hwui memory config

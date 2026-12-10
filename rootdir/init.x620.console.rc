@@ -1,0 +1,2 @@
+on early-boot
+    stop console

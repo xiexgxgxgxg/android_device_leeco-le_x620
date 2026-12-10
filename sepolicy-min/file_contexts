@@ -11,3 +11,5 @@
 
 # The X620 uses the 32-bit MediaTek Bluetooth vendor library.
 /(vendor|system/vendor)/bin/hw/android\.hardware\.bluetooth@1\.0-service\.le_x620 u:object_r:hal_bluetooth_default_exec:s0
+
+/data/vendor/x620-gatekeeper(/.*)? u:object_r:x620_gatekeeper_data_file:s0

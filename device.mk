@@ -57,6 +57,15 @@ PRODUCT_PACKAGES += \
     android.hardware.keymaster@3.0-impl \
     android.hardware.keymaster@3.0-service
 
+# Keep the X620 serial login shell disabled on engineering builds.
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/rootdir/init.x620.console.rc:$(TARGET_COPY_OUT_SYSTEM)/etc/init/init.x620.console.rc
+
+# Trustonic Gatekeeper adapter
+PRODUCT_PACKAGES += \
+    android.hardware.gatekeeper@1.0-service.x620 \
+    libgatekeeper_x620_legacy
+
 # Goodix fingerprint adapter
 PRODUCT_PACKAGES += android.hardware.biometrics.fingerprint@2.1-service.x620
 

@@ -1,0 +1,26 @@
+// The Trustonic HAL imports the Android 6 C++ GateKeeper ABI. Keep it separate
+// from Android 11's libgatekeeper, which is used by gatekeeperd.
+cc_library_shared {
+    name: "libgatekeeper_x620_legacy",
+    compile_multilib: "64",
+    srcs: ["legacy/gatekeeper.cpp", "legacy/gatekeeper_messages.cpp"],
+    local_include_dirs: ["legacy/include"],
+    header_libs: ["libhardware_headers"],
+}
+
+cc_binary {
+    name: "android.hardware.gatekeeper@1.0-service.x620",
+    defaults: ["hidl_defaults"],
+    compile_multilib: "64",
+    relative_install_path: "hw",
+    init_rc: ["android.hardware.gatekeeper@1.0-service.x620.rc"],
+    srcs: ["service.cpp"],
+    header_libs: ["libhardware_headers"],
+    shared_libs: [
+        "android.hardware.gatekeeper@1.0",
+        "libdl",
+        "libhidlbase",
+        "liblog",
+        "libutils",
+    ],
+}

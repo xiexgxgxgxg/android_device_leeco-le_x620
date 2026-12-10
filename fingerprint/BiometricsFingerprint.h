@@ -91,6 +91,7 @@ private:
 
     std::mutex mClientCallbackMutex;
     sp<IBiometricsFingerprintClientCallback> mClientCallback;
+    bool mCancelReported = false;
     std::vector<fingerprint_finger_id_t> mRemoved;
     GoodixDevice mDevice{notify};
     GoodixApi mApi{};

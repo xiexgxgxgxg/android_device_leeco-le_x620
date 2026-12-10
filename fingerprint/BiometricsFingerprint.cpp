@@ -200,7 +200,21 @@ Return<uint64_t> BiometricsFingerprint::getAuthenticatorId() {
 }
 
 Return<RequestStatus> BiometricsFingerprint::cancel() {
-    return ErrorFilter(mApi.cancel(&mDevice));
+    {
+        std::lock_guard<std::mutex> lock(mClientCallbackMutex);
+        mCancelReported = false;
+    }
+
+    const int result = mApi.cancel(&mDevice);
+    if (result == 0) {
+        // Goodix can complete the cancel synchronously without a legacy error callback.
+        const fingerprint_msg_t canceled = {
+            .type = FINGERPRINT_ERROR,
+            .data = {.error = FINGERPRINT_ERROR_CANCELED},
+        };
+        notify(&canceled);
+    }
+    return ErrorFilter(result);
 }
 
 Return<RequestStatus> BiometricsFingerprint::enumerate() {
@@ -283,6 +297,12 @@ void BiometricsFingerprint::notify(const fingerprint_msg_t* msg) {
     }
     switch (msg->type) {
         case FINGERPRINT_ERROR: {
+                if (msg->data.error == FINGERPRINT_ERROR_CANCELED) {
+                    if (thisPtr->mCancelReported) {
+                        return;
+                    }
+                    thisPtr->mCancelReported = true;
+                }
                 int32_t vendorCode = 0;
                 FingerprintError result = VendorErrorFilter(msg->data.error, &vendorCode);
                 ALOGD("onError(%d)", result);

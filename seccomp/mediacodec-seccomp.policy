@@ -1,11 +1,8 @@
-# device specific syscalls
-# extension of services/mediacodec/minijail/seccomp_policy/mediacodec-seccomp-arm.policy
+# The legacy MTK OMX libraries use these syscalls for worker waits,
+# memory capability queries, and scheduling checks in the image converter.
+pselect6: 1
+sysinfo: 1
 sched_getparam: 1
 sched_getscheduler: 1
-sched_setaffinity: 1
-_llseek: 1
-fsync: 1
-mlock: 1
-munlock: 1
-setsockopt: 1
-setrlimit: 1
+# Read the four-byte Android property service status for legacy OMX initialization.
+recvfrom: arg2 == 4 && arg3 == 0x100 && arg4 == 0 && arg5 == 0

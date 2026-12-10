@@ -27,8 +27,6 @@ on init
     # create mountpoint for letvfingerprint partition
     mkdir /letvfingerprint 0771 system system
     
-    # Trustonic
-    symlink  /letvfingerprint/0000000.authtokcont  /data/app/mcRegistry/0000000.authtokcont
 
     # Create nvdata mount point
     mkdir /nvdata 0771 system system
@@ -669,10 +667,6 @@ on post-fs-data
 	
     # secure memory
     chown system system /proc/secmem0
-	
-    # mcDriverDaemon
-    mkdir /data/app/mcRegistry 0775 system system
-    mkdir /data/app/mcRegistry/TbStorage 0775 system system
 	
     # AGPS
     mkdir /data/agps_supl 0771 gps system

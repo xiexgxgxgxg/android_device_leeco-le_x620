@@ -17,12 +17,6 @@ git apply -v ../../device/leeco/le_x620/patches/0009-add-mtk-color-format-suppor
 #git apply -v ../../device/leeco/le_x620/patches/frameworks_av.patch
 
 echo ""
-echo "Patching frameworks/base files"
-echo ""
-cd ../base
-git apply -v ../../device/leeco/le_x620/patches/frameworks_base_fix_fingerprint.patch
-
-echo ""
 echo "Patching system/core files"
 echo ""
 cd ../..

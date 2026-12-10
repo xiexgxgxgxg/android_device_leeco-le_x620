@@ -93,8 +93,6 @@ loglevel 5
     mkdir /persist 0771 system system
     #create mountpoint for letvfingerprint partition
     mkdir /letvfingerprint 0771 system system
-    #Trustonic
-    symlink  /letvfingerprint/0000000.authtokcont  /data/app/mcRegistry/0000000.authtokcont
 	#INTERNAL_END
 
     # Healthd can trigger a full boot from charger mode by signaling this

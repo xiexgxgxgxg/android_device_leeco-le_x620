@@ -1,0 +1,45 @@
+From ed1b7da18b1d84e5542473d4b846f73f98edb9ea Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?=E6=83=B3=E6=A1=83=E5=AD=90=E5=90=83=E7=9A=84=E5=B1=91?=
+ <xiangtaozichidexie@gmail.com>
+Date: Thu, 10 Dec 2026 18:18:24 +0800
+Subject: [PATCH] Skip unused framebuffer target acquire fences
+
+The MT6797 HWC leaves the framebuffer target fence open on frames composed entirely by hardware. Leave the acquire fence unset when the HWC1 configuration has no framebuffer layers, and keep passing it for client-composited frames.
+
+Change-Id: I5a1f9b2dba3b24f883fe69576600a9866f442b29
+---
+ .../composer/2.1/utils/hwc2on1adapter/HWC2On1Adapter.cpp    | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/graphics/composer/2.1/utils/hwc2on1adapter/HWC2On1Adapter.cpp b/graphics/composer/2.1/utils/hwc2on1adapter/HWC2On1Adapter.cpp
+index 37021716c..00d264cdb 100644
+--- a/graphics/composer/2.1/utils/hwc2on1adapter/HWC2On1Adapter.cpp
++++ b/graphics/composer/2.1/utils/hwc2on1adapter/HWC2On1Adapter.cpp
+@@ -1280,11 +1280,13 @@ Error HWC2On1Adapter::Display::set(hwc_display_contents_1& hwcContents) {
+     // Set up the client/framebuffer target
+     auto numLayers = hwcContents.numHwLayers;
+ 
++    bool hasClientLayers = false;
+     // Close acquire fences on FRAMEBUFFER layers, since they will not be used
+     // by HWC
+     for (size_t l = 0; l < numLayers - 1; ++l) {
+         auto& layer = hwcContents.hwLayers[l];
+         if (layer.compositionType == HWC_FRAMEBUFFER) {
++            hasClientLayers = true;
+             ALOGV("Closing fence %d for layer %zd", layer.acquireFenceFd, l);
+             close(layer.acquireFenceFd);
+             layer.acquireFenceFd = -1;
+@@ -1294,7 +1296,9 @@ Error HWC2On1Adapter::Display::set(hwc_display_contents_1& hwcContents) {
+     auto& clientTargetLayer = hwcContents.hwLayers[numLayers - 1];
+     if (clientTargetLayer.compositionType == HWC_FRAMEBUFFER_TARGET) {
+         clientTargetLayer.handle = mClientTarget.getBuffer();
+-        clientTargetLayer.acquireFenceFd = mClientTarget.getFence();
++        // Some HWC1 implementations ignore the framebuffer target when every
++        // layer is composed by the device, including its acquire fence.
++        clientTargetLayer.acquireFenceFd = hasClientLayers ? mClientTarget.getFence() : -1;
+     } else {
+         ALOGE("[%" PRIu64 "] set: last HWC layer wasn't FRAMEBUFFER_TARGET",
+                 mId);
+-- 
+2.53.0
+

@@ -17,6 +17,7 @@ apply_patch() {
 
 apply_patch hardware/interfaces hardware_interfaces-x620-bluetooth.patch
 apply_patch hardware/interfaces hardware_interfaces-x620-legacy-audio.patch
+apply_patch hardware/interfaces hardware_interfaces-x620-hwc-fence.patch
 apply_patch hardware/ril hardware_ril-x620.patch
 apply_patch system/bt system_bt-x620.patch
 apply_patch packages/apps/Bluetooth packages_apps_Bluetooth-x620.patch

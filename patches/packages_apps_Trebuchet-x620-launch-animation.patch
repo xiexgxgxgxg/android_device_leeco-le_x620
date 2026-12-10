@@ -1,0 +1,82 @@
+From 01a273aca2f98a96ff562397b3d62defe814fdb3 Mon Sep 17 00:00:00 2001
+From: xiexgxgxgxg <xiangtaozichidexie@gmail.com>
+Date: Thu, 10 Dec 2026 11:03:29 +0800
+Subject: [PATCH] Smooth the X620 icon-to-window launch transition
+
+Use the standard easing curve for the opening window geometry and lengthen the icon crossfade on the X620. Keep Quickstep launch animations in place while making their fastest visual step less abrupt on the 58 Hz panel.
+
+Change-Id: I521cd47476ca8cad024e30432649436b28796837
+---
+ .../QuickstepAppTransitionManagerImpl.java    | 24 ++++++++++++-------
+ 1 file changed, 16 insertions(+), 8 deletions(-)
+
+diff --git a/quickstep/src/com/android/launcher3/QuickstepAppTransitionManagerImpl.java b/quickstep/src/com/android/launcher3/QuickstepAppTransitionManagerImpl.java
+index 2d096d1df..1c1f28f4f 100644
+--- a/quickstep/src/com/android/launcher3/QuickstepAppTransitionManagerImpl.java
++++ b/quickstep/src/com/android/launcher3/QuickstepAppTransitionManagerImpl.java
+@@ -28,6 +28,7 @@ import static com.android.launcher3.allapps.AllAppsTransitionController.ALL_APPS
+ import static com.android.launcher3.anim.Interpolators.AGGRESSIVE_EASE;
+ import static com.android.launcher3.anim.Interpolators.DEACCEL_1_7;
+ import static com.android.launcher3.anim.Interpolators.EXAGGERATED_EASE;
++import static com.android.launcher3.anim.Interpolators.FAST_OUT_SLOW_IN;
+ import static com.android.launcher3.anim.Interpolators.LINEAR;
+ import static com.android.launcher3.config.FeatureFlags.KEYGUARD_ANIMATION;
+ import static com.android.launcher3.config.FeatureFlags.SEPARATE_RECENTS_ACTIVITY;
+@@ -61,6 +62,7 @@ import android.os.Handler;
+ import android.os.Looper;
+ import android.util.Pair;
+ import android.view.View;
++import android.view.animation.Interpolator;
+ 
+ import androidx.annotation.NonNull;
+ import androidx.annotation.Nullable;
+@@ -118,6 +120,7 @@ public abstract class QuickstepAppTransitionManagerImpl extends LauncherAppTrans
+     private static final long APP_LAUNCH_CURVED_DURATION = 250;
+     private static final long APP_LAUNCH_ALPHA_DURATION = 50;
+     private static final long APP_LAUNCH_ALPHA_START_DELAY = 25;
++    private static final long X620_APP_LAUNCH_ALPHA_DURATION = 120;
+ 
+     // We scale the durations for the downward app launch animations (minus the scale animation).
+     private static final float APP_LAUNCH_DOWN_DUR_SCALE_FACTOR = 0.8f;
+@@ -487,8 +490,13 @@ public abstract class QuickstepAppTransitionManagerImpl extends LauncherAppTrans
+                 : APP_LAUNCH_DOWN_DURATION;
+         final long yDuration = useUpwardAnimation ? APP_LAUNCH_DURATION
+                 : APP_LAUNCH_DOWN_CURVED_DURATION;
+-        final long alphaDuration = useUpwardAnimation ? APP_LAUNCH_ALPHA_DURATION
+-                : APP_LAUNCH_ALPHA_DOWN_DURATION;
++        // Spread the icon-to-window handoff across more B28C61 refresh cycles.
++        final boolean smoothLaunch = "le_x620".equals(Build.DEVICE);
++        final Interpolator positionEase = smoothLaunch ? FAST_OUT_SLOW_IN : AGGRESSIVE_EASE;
++        final Interpolator sizeEase = smoothLaunch ? FAST_OUT_SLOW_IN : EXAGGERATED_EASE;
++        final Interpolator alphaEase = smoothLaunch ? FAST_OUT_SLOW_IN : LINEAR;
++        final long alphaDuration = smoothLaunch ? X620_APP_LAUNCH_ALPHA_DURATION
++                : (useUpwardAnimation ? APP_LAUNCH_ALPHA_DURATION : APP_LAUNCH_ALPHA_DOWN_DURATION);
+ 
+         RectF targetBounds = new RectF(windowTargetBounds);
+         RectF iconBounds = new RectF();
+@@ -527,16 +535,16 @@ public abstract class QuickstepAppTransitionManagerImpl extends LauncherAppTrans
+         final float windowRadius = mDeviceProfile.isMultiWindowMode
+                 ? 0 : getWindowCornerRadius(mLauncher.getResources());
+         appAnimator.addUpdateListener(new MultiValueUpdateListener() {
+-            FloatProp mDx = new FloatProp(0, dX, 0, xDuration, AGGRESSIVE_EASE);
+-            FloatProp mDy = new FloatProp(0, dY, 0, yDuration, AGGRESSIVE_EASE);
++            FloatProp mDx = new FloatProp(0, dX, 0, xDuration, positionEase);
++            FloatProp mDy = new FloatProp(0, dY, 0, yDuration, positionEase);
+             FloatProp mScale = new FloatProp(initialStartScale, scale, 0, APP_LAUNCH_DURATION,
+-                    EXAGGERATED_EASE);
++                    sizeEase);
+             FloatProp mIconAlpha = new FloatProp(1f, 0f, APP_LAUNCH_ALPHA_START_DELAY,
+-                    alphaDuration, LINEAR);
++                    alphaDuration, alphaEase);
+             FloatProp mCroppedSize = new FloatProp(startCrop, endCrop, 0, CROP_DURATION,
+-                    EXAGGERATED_EASE);
++                    sizeEase);
+             FloatProp mWindowRadius = new FloatProp(initialWindowRadius, windowRadius, 0,
+-                    RADIUS_DURATION, EXAGGERATED_EASE);
++                    RADIUS_DURATION, smoothLaunch ? FAST_OUT_SLOW_IN : EXAGGERATED_EASE);
+ 
+             @Override
+             public void onUpdate(float percent) {
+-- 
+2.53.0
+

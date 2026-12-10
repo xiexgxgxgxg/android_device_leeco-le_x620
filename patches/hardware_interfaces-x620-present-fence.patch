@@ -1,0 +1,76 @@
+From 1fe4f41c9090a35a61ae0f1f0d70129a3cb9b4a0 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?=E6=83=B3=E6=A1=83=E5=AD=90=E5=90=83=E7=9A=84=E5=B1=91?=
+ <xiangtaozichidexie@gmail.com>
+Date: Thu, 10 Dec 2026 20:07:55 +0800
+Subject: [PATCH] Use the current X620 primary display present fence
+
+Change-Id: I470047132cdc72f2b719a60e4b13548e1d6c5bc1
+---
+ .../utils/hwc2on1adapter/HWC2On1Adapter.cpp   | 24 +++++++++++++------
+ .../include/hwc2on1adapter/HWC2On1Adapter.h   |  4 ++++
+ 2 files changed, 21 insertions(+), 7 deletions(-)
+
+diff --git a/graphics/composer/2.1/utils/hwc2on1adapter/HWC2On1Adapter.cpp b/graphics/composer/2.1/utils/hwc2on1adapter/HWC2On1Adapter.cpp
+index 8a73f06f8..8abf3a10c 100644
+--- a/graphics/composer/2.1/utils/hwc2on1adapter/HWC2On1Adapter.cpp
++++ b/graphics/composer/2.1/utils/hwc2on1adapter/HWC2On1Adapter.cpp
+@@ -790,6 +790,15 @@ Error HWC2On1Adapter::Display::getType(int32_t* outType) {
+     return Error::None;
+ }
+
++static bool isX620() {
++    static const bool match = [] {
++        char device[PROPERTY_VALUE_MAX] = {};
++        property_get("ro.product.vendor.device", device, "");
++        return std::string_view(device) == "le_x620";
++    }();
++    return match;
++}
++
+ Error HWC2On1Adapter::Display::present(int32_t* outRetireFence) {
+     std::unique_lock<std::recursive_mutex> lock(mStateMutex);
+
+@@ -802,7 +811,13 @@ Error HWC2On1Adapter::Display::present(int32_t* outRetireFence) {
+         }
+     }
+
+-    *outRetireFence = mRetireFence.get()->dup();
++    // On the X620 the current HWC1 fence signals when CMDQ has programmed the
++    // replacement frame. SurfaceFlinger uses this fence to free its old target.
++    const bool useCurrentFence = isX620() && mHwc1Id == HWC_DISPLAY_PRIMARY;
++    *outRetireFence = (useCurrentFence ? mRetireFence.latest() : mRetireFence.get())->dup();
++    if (useCurrentFence) {
++        ATRACE_NAME("X620 current frame present fence");
++    }
+     ALOGV("[%" PRIu64 "] present returning retire fence %d", mId,
+             *outRetireFence);
+
+@@ -1292,12 +1307,7 @@ Error HWC2On1Adapter::Display::set(hwc_display_contents_1& hwcContents) {
+     int clientAcquireFd = hasClientTarget && hasClientLayers ? mClientTarget.getFence() : -1;
+
+     // The X620 HWC1 driver can submit the client target before its acquire fence signals.
+-    static const bool waitForClientTarget = [] {
+-        char device[PROPERTY_VALUE_MAX] = {};
+-        property_get("ro.product.vendor.device", device, "");
+-        return std::string_view(device) == "le_x620";
+-    }();
+-    if (waitForClientTarget && mHwc1Id == HWC_DISPLAY_PRIMARY && clientAcquireFd >= 0) {
++    if (isX620() && mHwc1Id == HWC_DISPLAY_PRIMARY && clientAcquireFd >= 0) {
+         struct pollfd acquire = {clientAcquireFd, POLLIN, 0};
+         ATRACE_NAME("Wait for X620 client target");
+         const int result = TEMP_FAILURE_RETRY(poll(&acquire, 1, 100));
+diff --git a/graphics/composer/2.1/utils/hwc2on1adapter/include/hwc2on1adapter/HWC2On1Adapter.h b/graphics/composer/2.1/utils/hwc2on1adapter/include/hwc2on1adapter/HWC2On1Adapter.h
+index da771dc7a..b6ba3cae6 100644
+--- a/graphics/composer/2.1/utils/hwc2on1adapter/include/hwc2on1adapter/HWC2On1Adapter.h
++++ b/graphics/composer/2.1/utils/hwc2on1adapter/include/hwc2on1adapter/HWC2On1Adapter.h
+@@ -166,6 +166,10 @@ private:
+                 return mFences.front();
+             }
+
++            const sp<MiniFence>& latest() const {
++                return mFences.back();
++            }
++
+         private:
+             // There are always two fences in this queue.
+             std::queue<sp<MiniFence>> mFences;

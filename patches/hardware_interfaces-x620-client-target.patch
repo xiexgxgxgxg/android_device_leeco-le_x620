@@ -1,0 +1,90 @@
+From a555397c258b5241a98eedc1437d6e39fac18ca7 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?=E6=83=B3=E6=A1=83=E5=AD=90=E5=90=83=E7=9A=84=E5=B1=91?=
+ <xiangtaozichidexie@gmail.com>
+Date: Thu, 10 Dec 2026 19:20:00 +0800
+Subject: [PATCH] Wait for the X620 client target acquire fence
+
+Change-Id: I1cfbedd53b410e8f783bdc21356b7ed00e8ee388
+---
+ .../utils/hwc2on1adapter/HWC2On1Adapter.cpp   | 39 +++++++++++++++----
+ 1 file changed, 32 insertions(+), 7 deletions(-)
+
+diff --git a/graphics/composer/2.1/utils/hwc2on1adapter/HWC2On1Adapter.cpp b/graphics/composer/2.1/utils/hwc2on1adapter/HWC2On1Adapter.cpp
+index 00d264cdb..8a73f06f8 100644
+--- a/graphics/composer/2.1/utils/hwc2on1adapter/HWC2On1Adapter.cpp
++++ b/graphics/composer/2.1/utils/hwc2on1adapter/HWC2On1Adapter.cpp
+@@ -24,10 +24,16 @@
+ 
+ 
+ #include <inttypes.h>
++#include <poll.h>
++#include <unistd.h>
+ 
++#include <cutils/properties.h>
++
++#include <algorithm>
+ #include <chrono>
+ #include <cstdlib>
+ #include <sstream>
++#include <string_view>
+ 
+ #include <hardware/hwcomposer.h>
+ #include <log/log.h>
+@@ -1277,28 +1283,47 @@ Error HWC2On1Adapter::Display::set(hwc_display_contents_1& hwcContents) {
+         return Error::NotValidated;
+     }
+ 
+-    // Set up the client/framebuffer target
+-    auto numLayers = hwcContents.numHwLayers;
++    // Set up the client/framebuffer target.
++    const auto numLayers = hwcContents.numHwLayers;
++    auto& clientTargetLayer = hwcContents.hwLayers[numLayers - 1];
++    const bool hasClientLayers = std::any_of(hwcContents.hwLayers, &clientTargetLayer,
++            [](const hwc_layer_1_t& layer) { return layer.compositionType == HWC_FRAMEBUFFER; });
++    const bool hasClientTarget = clientTargetLayer.compositionType == HWC_FRAMEBUFFER_TARGET;
++    int clientAcquireFd = hasClientTarget && hasClientLayers ? mClientTarget.getFence() : -1;
++
++    // The X620 HWC1 driver can submit the client target before its acquire fence signals.
++    static const bool waitForClientTarget = [] {
++        char device[PROPERTY_VALUE_MAX] = {};
++        property_get("ro.product.vendor.device", device, "");
++        return std::string_view(device) == "le_x620";
++    }();
++    if (waitForClientTarget && mHwc1Id == HWC_DISPLAY_PRIMARY && clientAcquireFd >= 0) {
++        struct pollfd acquire = {clientAcquireFd, POLLIN, 0};
++        ATRACE_NAME("Wait for X620 client target");
++        const int result = TEMP_FAILURE_RETRY(poll(&acquire, 1, 100));
++        if (result != 1 || !(acquire.revents & POLLIN)) {
++            ALOGE("X620 client target acquire fence did not signal");
++            close(clientAcquireFd);
++            return Error::NoResources;
++        }
++    }
+ 
+-    bool hasClientLayers = false;
+     // Close acquire fences on FRAMEBUFFER layers, since they will not be used
+     // by HWC
+     for (size_t l = 0; l < numLayers - 1; ++l) {
+         auto& layer = hwcContents.hwLayers[l];
+         if (layer.compositionType == HWC_FRAMEBUFFER) {
+-            hasClientLayers = true;
+             ALOGV("Closing fence %d for layer %zd", layer.acquireFenceFd, l);
+             close(layer.acquireFenceFd);
+             layer.acquireFenceFd = -1;
+         }
+     }
+ 
+-    auto& clientTargetLayer = hwcContents.hwLayers[numLayers - 1];
+-    if (clientTargetLayer.compositionType == HWC_FRAMEBUFFER_TARGET) {
++    if (hasClientTarget) {
+         clientTargetLayer.handle = mClientTarget.getBuffer();
+         // Some HWC1 implementations ignore the framebuffer target when every
+         // layer is composed by the device, including its acquire fence.
+-        clientTargetLayer.acquireFenceFd = hasClientLayers ? mClientTarget.getFence() : -1;
++        clientTargetLayer.acquireFenceFd = clientAcquireFd;
+     } else {
+         ALOGE("[%" PRIu64 "] set: last HWC layer wasn't FRAMEBUFFER_TARGET",
+                 mId);
+-- 
+2.53.0
+

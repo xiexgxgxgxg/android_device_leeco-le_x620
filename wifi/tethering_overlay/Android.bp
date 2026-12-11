@@ -1,0 +1,5 @@
+runtime_resource_overlay {
+    name: "LeX620TetheringOverlay",
+    sdk_version: "current",
+    vendor: true,
+}

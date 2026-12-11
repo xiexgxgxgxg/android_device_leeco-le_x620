@@ -104,6 +104,7 @@
 
 # Mali node
 /dev/mali                 0666   system     graphics
+/dev/graphics/fb0         0660   system     graphics
 
 # Change ION driver permission
 /dev/ion                  0666   system     graphics

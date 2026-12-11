@@ -54,13 +54,14 @@ on init
     write /dev/cpuset/top-app/cpus 0-9
 	
 on charger
-
+    wait /sys/class/leds/lcd-backlight/trigger 5
+    write /sys/class/leds/lcd-backlight/brightness 80
+    write /sys/class/leds/lcd-backlight/trigger backlight
     start spm_script
-    chmod 0666 /dev/kmsg
     write /sys/devices/platform/battery_meter/FG_daemon_log_level 7
     start fuelgauged
-    start kpoc_charger
     start servicemanager
+    start charger
 
 on fs
     write /proc/bootprof "INIT:Mount_START"
@@ -484,9 +485,6 @@ on post-fs-data
     chown root diag /sys/bus/platform/drivers/eint/current_eint
 
     # Display
-    chmod 0660 /dev/graphics/fb0
-    chown system graphics /dev/graphics/fb0
-
     chmod 0660 /dev/mtk_disp_mgr
     chown system graphics /dev/mtk_disp_mgr
 
@@ -1307,9 +1305,14 @@ on property:persist.mediatek.fg.log.enable=1
     write /sys/devices/platform/battery_meter/FG_daemon_log_level 7
     write /proc/sys/kernel/printk 8
 
-# Charger
-service kpoc_charger /system/bin/kpoc_charger
+# Android charger uses minui and the battery monitor in charger mode.
+service charger /system/bin/charger
     class charger
+    disabled
+    user system
+    group system wakelock input
+    capabilities SYS_BOOT
+    file /dev/kmsg w
 	
 # Program binary service
 service program_binary /system/bin/program_binary_service

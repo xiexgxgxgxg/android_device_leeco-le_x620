@@ -1,2 +1,10 @@
+on early-init
+    # Keep kernel logging in the ring buffer without polling the UART.
+    write /proc/mtprintk 0
+
 on early-boot
     stop console
+
+on init
+    # Avoid unwinding a stack for each legacy camera buffer destruction.
+    setprop log.tag.RefBase I

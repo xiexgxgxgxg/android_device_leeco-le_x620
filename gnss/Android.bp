@@ -1,0 +1,7 @@
+cc_library_shared {
+    name: "libx620_mnl_compat",
+    compile_multilib: "32",
+    srcs: ["mnl_compat.c"],
+    shared_libs: ["libdl"],
+    cflags: ["-Wall", "-Wextra", "-Werror"],
+}

@@ -119,7 +119,6 @@ WIFI_DRIVER_STATE_OFF            := "0"
 WIFI_HIDL_UNIFIED_SUPPLICANT_SERVICE_RC_ENTRY := true
 WPA_SUPPLICANT_VERSION           := VER_0_8_X
 BOARD_HOSTAPD_DRIVER             := NL80211
-BOARD_HOSTAPD_PRIVATE_LIB        := lib_driver_cmd_mt66xx
 BOARD_WPA_SUPPLICANT_DRIVER      := NL80211
 WIFI_DRIVER_FW_PATH_PARAM        := "/dev/wmtWifi"
 WIFI_DRIVER_FW_PATH_STA          := STA
@@ -194,7 +193,7 @@ endif
 TARGET_SPECIFIC_HEADER_PATH += device/leeco/le_x620/include
 
 TARGET_SYSTEM_PROP := $(LOCAL_PATH)/system.prop
-DEVICE_MANIFEST_FILE += $(LOCAL_PATH)/configs/manifest.xml
+DEVICE_MANIFEST_FILE += $(LOCAL_PATH)/configs/manifest.xml $(LOCAL_PATH)/configs/gnss.xml
 
 # Mount points for the legacy MediaTek partitions in fstab.mt6797.
 BOARD_ROOT_EXTRA_FOLDERS += protect_f protect_s nvdata nvcfg persist letvfingerprint

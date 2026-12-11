@@ -1,0 +1,24 @@
+# Replace the definitions in the stock X620 ramdisk.
+service agpsd /system/bin/mtk_agpsd
+    override
+    class main
+    user gps
+    group gps radio inet sdcard_r sdcard_rw misc
+    socket agpsd stream 660 gps system
+    socket agpsd2 stream 660 gps inet
+    socket agpsd3 stream 660 gps inet
+    setenv LD_PRELOAD libmtk_symbols.so
+
+service mnld /system/xbin/mnld
+    override
+    class main
+    user gps
+    group gps inet misc sdcard_rw sdcard_r media_rw system
+    socket mnld stream 660 gps system
+    setenv LD_PRELOAD libx620_mnl_compat.so:libmtk_xlog.so
+
+# The legacy daemon emits NMEA on /dev/gps and uses /dev/stpgps for receiver I/O.
+on post-fs-data
+    exec u:r:init:s0 root root -- /system/bin/mkfifo -m 0600 /dev/gps
+    chown gps system /dev/gps
+    chmod 0660 /dev/gps

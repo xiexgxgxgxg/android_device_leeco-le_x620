@@ -1,4 +1,6 @@
 <resources>
     <!-- The legacy MT6797 driver does not support SAE. -->
     <bool name="config_wifiSaeUpgradeEnabled">false</bool>
+    <!-- The legacy driver cannot change the MAC address in AP mode. -->
+    <bool name="config_wifi_ap_mac_randomization_supported">false</bool>
 </resources>

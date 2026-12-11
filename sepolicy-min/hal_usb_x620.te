@@ -1,0 +1,2 @@
+allow hal_usb_default sysfs_android_usb:file r_file_perms;
+allow hal_usb_default sysfs_switch:file r_file_perms;

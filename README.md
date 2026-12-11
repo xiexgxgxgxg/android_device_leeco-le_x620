@@ -1,40 +1,36 @@
-# Device Tree for LeEco Le 2/Le 2 Pro (Le_X620)
+# LeEco Le 2 / Le 2 Pro (X620) — LineageOS 18.1
 
-# Spec Sheet
+Unofficial Android 11 port for the LeEco X620 with the MediaTek MT6797 (Helio X20). The Android product is `lineage_le_x620`, the device identifier is `le_x620`, and the source-built kernel is Linux 3.18.140 with the `S2pro_defconfig` and `S7_3g` device tree.
 
-| Feature                 | Specification                     |
-| :---------------------- | :-------------------------------- |
-| CPU                     | Deca-core 2.1 GHz                 |
-| Chipset                 | Mediatek MT6797 Helio X20         |
-| GPU                     | Mali-T880 MP4                     |
-| Memory                  | 3/4 GB                            |
-| Shipped Android Version | 6.0                               |
-| Storage                 | 32 GB                             |
-| Battery                 | 3000 mAh (non-removable)          |
-| Dimensions              | 151.1 x 74.2 x 7.5 mm             |
-| Display                 | 1920x1080 pixels, 5.5 (~401 PPI)  |
-| Rear Camera             | 16/21 MP, LED flash               |
-| Front Camera            | 8 MP                              |
-| Release Date            | 2016, April                       |
+## Repositories
 
-# Device Picture
+Use the `lineage-18.1` branch of each project in an Android 11 LineageOS source checkout.
 
-![Le 2 Pro](http://cdn2.gsmarena.com/vv/pics/leeco/le-eco-le2.jpg "LeEco Le 2")
+| Project | Checkout path |
+| --- | --- |
+| [Device tree](https://github.com/xiexgxgxgxg/android_device_leeco-le_x620/tree/lineage-18.1) | `device/leeco/le_x620` |
+| [Kernel](https://github.com/xiexgxgxgxg/android_kernel_le_x620/tree/lineage-18.1) | `kernel/leeco/mt6797` |
+| [Vendor files](https://github.com/xiexgxgxgxg/android_vendor_leeco-le_x620/tree/lineage-18.1) | `vendor/leeco/le_x620` |
+| [MediaTek HALs and compatibility libraries](https://github.com/xiexgxgxgxg/android_hardware_leeco-le_x620/tree/lineage-18.1) | `hardware/leeco` |
 
-   # Build
-   * Read [build manual](manual.md)
-   
-   # Known Issue:-
-   * Camera Snap recording 1080p
-   * 
-   * 
-   * Battery draining
-   
-   # Credits:-
-   * Verevka
-   * DeckerSU
-   * AdrianoMartins
-   * divis1969
-   * xen0n
-   * SamarV-121
+## Hardware status
 
+| Area | Current verification |
+| --- | --- |
+| Display and fingerprint | Android boots and the display and Goodix stack initialize. |
+| Cameras and codecs | Front and rear cameras, the Snap launcher, and MediaTek AVC hardware codecs have been exercised on the X620. Frame rate varies by mode and lighting. |
+| USB | The original USB settings page can switch modes. MTP passed a file write and read-back comparison. USB tethering passed a computer-side HTTPS request routed through the phone. |
+| Wi-Fi hotspot | Hotspot starts on `ap0` and a client connected on hardware. The service applied name and password changes after restarting the hotspot. |
+| Offline charging | The battery animation renders on computer USB power, the backlight times out, and a short power-key press wakes it. Wall-charger and cable-removal behavior still need physical testing. |
+| GNSS | The receiver reports satellite status. Weak acquisition and lack of a position fix were reproduced indoors with both this build and a crDroid Android 7 reference. Open-sky testing is pending. |
+| Cellular | SIM recognition, carrier registration, dual-SIM standby and VoLTE are under investigation. |
+
+## Build
+
+Read the [Android 11 build notes](manual.md) for checkout paths, patch handling and the build entry point. This branch targets a development build. The device in testing has also received individual partition and package updates, so a fresh full build needs its own validation.
+
+## Credits
+
+- **graineeg** maintained the LineageOS 14.1 device, vendor and HAL trees used for the port. Their original device README credits **Verevka, DeckerSU, AdrianoMartins, divis1969, xen0n and SamarV-121**. [Device](https://github.com/graineeg/android_device_leeco-le_x620/tree/cm-14.1) · [Vendor](https://github.com/graineeg/android_vendor_leeco-le_x620/tree/cm-14.1) · [Hardware](https://github.com/graineeg/android_hardware_leeco-le_x620/tree/cm-14.1)
+- **isix101** published the MT6797 kernel sources used as the vendor baseline. **graineeg** also maintained the X620 test kernel used as a reference. [Kernel baseline](https://github.com/isix101/android_kernel_le_x620_mt6797) · [Test kernel](https://github.com/graineeg/android_kernel_le_x620-test_mt6797)
+- Thanks to **LeEco and MediaTek** for the original firmware, **the Linux kernel community and stable maintainers** for the kernel base, and **the Android Open Source Project, CyanogenMod and LineageOS contributors** for the Android platform and apps. **crDroid contributors** and the maintainers of the earlier X620 builds provided a reference for compatibility testing.

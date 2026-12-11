@@ -1,0 +1,194 @@
+diff --git a/res/values/config.xml b/res/values/config.xml
+index cb78e532c..ce36db846 100644
+--- a/res/values/config.xml
++++ b/res/values/config.xml
+@@ -17,6 +17,10 @@
+ <!-- Camera app resources that may need to be customized
+      for different hardware or product builds. -->
+ <resources>
++    <bool name="keep_camera_launcher_enabled">false</bool>
++    <integer name="max_back_camera_picture_pixels">0</integer>
++    <bool name="prefer_fixed_photo_preview_fps">false</bool>
++    <bool name="preview_cover_without_frame_callback">false</bool>
+     <!-- Maximum recording length in milliseconds. 0 means unlimited. -->
+     <integer name="max_video_recording_length">0</integer>
+ 
+diff --git a/src/com/android/camera/CameraSettings.java b/src/com/android/camera/CameraSettings.java
+index ad0c30ac6..16e13edd0 100755
+--- a/src/com/android/camera/CameraSettings.java
++++ b/src/com/android/camera/CameraSettings.java
+@@ -559,9 +559,26 @@ public class CameraSettings {
+         return supported.get(0);
+     }
+ 
+-    public static void initialCameraPictureSize(Context context, Parameters parameters) {
++    static List<Size> getSupportedStillPictureSizes(Context context, Parameters parameters,
++            int cameraId) {
++        List<Size> sizes = parameters.getSupportedPictureSizes();
++        int maxPixels = context.getResources().getInteger(R.integer.max_back_camera_picture_pixels);
++        if (maxPixels == 0 || cameraId != CameraHolder.instance().getBackCameraId()
++                || sizes == null) {
++            return sizes;
++        }
++        List<Size> supported = new ArrayList<>();
++        for (Size size : sizes) {
++            if ((long) size.width * size.height <= maxPixels) {
++                supported.add(size);
++            }
++        }
++        return supported.isEmpty() ? sizes : supported;
++    }
++
++    static void initialCameraPictureSize(Context context, Parameters parameters,
++            List<Size> supported) {
+         // set the picture size to the largest supported size
+-        List<Size> supported = parameters.getSupportedPictureSizes();
+         if (supported == null || supported.isEmpty()) { return; }
+         Size largest = getLargestSize(supported);
+         String candidate = largest.width + "x" + largest.height;
+@@ -1166,7 +1183,8 @@ public class CameraSettings {
+ 
+         if (pictureSize != null) {
+             formatPictureSizes(pictureSize,
+-                    fromLegacySizes(mParameters.getSupportedPictureSizes()), mContext);
++                    fromLegacySizes(getSupportedStillPictureSizes(mContext, mParameters,
++                            mCameraId)), mContext);
+             resetIfInvalid(pictureSize);
+ 
+         }
+@@ -1553,7 +1571,8 @@ public class CameraSettings {
+         // Write back the current camera id because parameters are related to
+         // the camera. Otherwise, we may switch to the front camera but the
+         // initial picture size is that of the back camera.
+-        initialCameraPictureSize(context, parameters);
++        initialCameraPictureSize(context, parameters,
++                getSupportedStillPictureSizes(context, parameters, currentCameraId));
+         writePreferredCameraId(preferences, currentCameraId);
+     }
+ 
+diff --git a/src/com/android/camera/PhotoModule.java b/src/com/android/camera/PhotoModule.java
+index fb988b431..7cc8be2dd 100755
+--- a/src/com/android/camera/PhotoModule.java
++++ b/src/com/android/camera/PhotoModule.java
+@@ -3083,14 +3102,16 @@ public class PhotoModule
+         }
+ 
+         setCameraParameters(UPDATE_PARAM_ALL);
+-        mCameraDevice.setOneShotPreviewCallback(mHandler,
+-                new CameraManager.CameraPreviewDataCallback() {
+-                    @Override
+-                    public void onPreviewFrame(byte[] data, CameraProxy camera) {
+-                        mUI.hidePreviewCover();
+-                    }
+-                });
++        boolean useFrameCallback = !mActivity.getResources().getBoolean(
++                R.bool.preview_cover_without_frame_callback);
++        if (useFrameCallback) {
++            mCameraDevice.setOneShotPreviewCallback(mHandler,
++                    (data, camera) -> mUI.hidePreviewCover());
++        }
+         mCameraDevice.startPreview();
++        if (!useFrameCallback) {
++            mHandler.post(() -> mUI.hidePreviewCover());
++        }
+ 
+         mHandler.sendEmptyMessage(ON_PREVIEW_STARTED);
+ 
+@@ -3131,6 +3152,15 @@ public class PhotoModule
+         // Reset preview frame rate to the maximum because it may be lowered by
+         // video camera application.
+         int[] fpsRange = CameraUtil.getPhotoPreviewFpsRange(mParameters);
++        if (mActivity.getResources().getBoolean(R.bool.prefer_fixed_photo_preview_fps)) {
++            for (int[] supported : mParameters.getSupportedPreviewFpsRange()) {
++                if (supported[Parameters.PREVIEW_FPS_MIN_INDEX] == 30000
++                        && supported[Parameters.PREVIEW_FPS_MAX_INDEX] == 30000) {
++                    fpsRange = supported;
++                    break;
++                }
++            }
++        }
+         if (fpsRange != null && fpsRange.length > 0) {
+             mParameters.setPreviewFpsRange(
+                     fpsRange[Parameters.PREVIEW_FPS_MIN_INDEX],
+@@ -4054,24 +4084,18 @@ public class PhotoModule
+         // Set picture size.
+         String pictureSize = mPreferences.getString(
+                 CameraSettings.KEY_PICTURE_SIZE, null);
+-        if (pictureSize == null) {
+-            CameraSettings.initialCameraPictureSize(mActivity, mParameters);
+-        } else {
+-            Size old_size = mParameters.getPictureSize();
+-            Log.v(TAG, "old picture_size = " + old_size.width + " x " + old_size.height);
+-            List<Size> supported = mParameters.getSupportedPictureSizes();
+-            CameraSettings.setCameraPictureSize(
+-                    pictureSize, supported, mParameters);
+-            Size size = mParameters.getPictureSize();
+-            Log.v(TAG, "new picture_size = " + size.width + " x " + size.height);
+-            if (old_size != null && size != null) {
+-                if(!size.equals(old_size) && mCameraState != PREVIEW_STOPPED) {
+-                    Log.v(TAG, "Picture Size changed. Restart Preview");
+-                    mRestartPreview = true;
+-                }
+-            }
++        List<Size> supportedPictureSizes = CameraSettings.getSupportedStillPictureSizes(
++                mActivity, mParameters, mCameraId);
++        Size oldSize = mParameters.getPictureSize();
++        if (pictureSize == null || !CameraSettings.setCameraPictureSize(
++                pictureSize, supportedPictureSizes, mParameters)) {
++            CameraSettings.initialCameraPictureSize(mActivity, mParameters, supportedPictureSizes);
+         }
+         Size size = mParameters.getPictureSize();
++        if (size != null && !size.equals(oldSize) && mCameraState != PREVIEW_STOPPED) {
++            Log.v(TAG, "Picture size changed. Restart preview");
++            mRestartPreview = true;
++        }
+ 
+         // Set a preview size that is closest to the viewfinder height and has
+         // the right aspect ratio.
+diff --git a/src/com/android/camera/SetActivitiesCameraReceiver.java b/src/com/android/camera/SetActivitiesCameraReceiver.java
+index c2db30511..4e70e4ebb 100644
+--- a/src/com/android/camera/SetActivitiesCameraReceiver.java
++++ b/src/com/android/camera/SetActivitiesCameraReceiver.java
+@@ -49,10 +49,11 @@ public class SetActivitiesCameraReceiver extends BroadcastReceiver {
+ 
+         CameraHolder.setCamera2Mode(context, mCamera2enabled);
+ 
+-        // Disable camera-related activities if there is no camera.
+-        int component_state = (CHECK_BACK_CAMERA_ONLY
++        // The camera provider may register after BOOT_COMPLETED.
++        boolean keepLauncher = context.getResources().getBoolean(R.bool.keep_camera_launcher_enabled);
++        int component_state = (keepLauncher || (CHECK_BACK_CAMERA_ONLY
+             ? hasBackCamera()
+-            : hasCamera())
++            : hasCamera()))
+             ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+             : PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
+ 
+diff --git a/src/com/android/camera/VideoModule.java b/src/com/android/camera/VideoModule.java
+index d4b8664c4..834b982b2 100755
+--- a/src/com/android/camera/VideoModule.java
++++ b/src/com/android/camera/VideoModule.java
+@@ -1371,14 +1371,16 @@ public class VideoModule implements CameraModule,
+ 
+         try {
+             mCameraDevice.setPreviewDisplay(sh);
+-            mCameraDevice.setOneShotPreviewCallback(mHandler,
+-                new CameraManager.CameraPreviewDataCallback() {
+-                    @Override
+-                    public void onPreviewFrame(byte[] data, CameraProxy camera) {
+-                        mUI.hidePreviewCover();
+-                    }
+-                });
++            boolean useFrameCallback = !mActivity.getResources().getBoolean(
++                    R.bool.preview_cover_without_frame_callback);
++            if (useFrameCallback) {
++                mCameraDevice.setOneShotPreviewCallback(mHandler,
++                        (data, camera) -> mUI.hidePreviewCover());
++            }
+             mCameraDevice.startPreview();
++            if (!useFrameCallback) {
++                mHandler.post(() -> mUI.hidePreviewCover());
++            }
+             mPreviewing = true;
+             onPreviewStarted();
+         } catch (Throwable ex) {

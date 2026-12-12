@@ -79,6 +79,7 @@ PRODUCT_PACKAGES += \
     libgui_ext \
     libion \
     libui_ext \
+    audio.primary.mt6797 \
     libmtk_symbols \
     libril_x620_shim
 

@@ -247,6 +247,9 @@ PRODUCT_PACKAGES += \
     LeDoze \
     LeX620BrightnessOverlay
 
+# Use the X620 Messaging build with a channel for failed messages.
+PRODUCT_PACKAGES += LeX620Messaging
+
 # Camera
 PRODUCT_PACKAGES += \
     Snap

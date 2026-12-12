@@ -1,0 +1,45 @@
+<resources>
+    <!-- The X620 light sensor reports integer lux up to 10240. -->
+    <integer name="config_autoBrightnessBrighteningLightDebounce">800</integer>
+    <integer name="config_autoBrightnessDarkeningLightDebounce">1200</integer>
+    <fraction name="config_autoBrightnessAdjustmentMaxGamma">125%</fraction>
+    <!-- 18 lux was the framework reading at the chosen indoor backlight of 126.
+         Keep the curve nearly flat across the observed 18 to 40 lux range. -->
+    <integer-array name="config_autoBrightnessLevels">
+        <item>2</item>
+        <item>4</item>
+        <item>7</item>
+        <item>10</item>
+        <item>14</item>
+        <item>18</item>
+        <item>40</item>
+        <item>80</item>
+        <item>128</item>
+        <item>256</item>
+        <item>512</item>
+        <item>1024</item>
+        <item>2048</item>
+        <item>4096</item>
+        <item>8192</item>
+        <item>10240</item>
+    </integer-array>
+    <integer-array name="config_autoBrightnessLcdBacklightValues">
+        <item>10</item>
+        <item>10</item>
+        <item>22</item>
+        <item>48</item>
+        <item>79</item>
+        <item>108</item>
+        <item>126</item>
+        <item>130</item>
+        <item>137</item>
+        <item>144</item>
+        <item>154</item>
+        <item>166</item>
+        <item>181</item>
+        <item>202</item>
+        <item>223</item>
+        <item>248</item>
+        <item>255</item>
+    </integer-array>
+</resources>

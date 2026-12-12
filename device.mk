@@ -244,7 +244,8 @@ PRODUCT_PACKAGES += \
 
 # Doze
 PRODUCT_PACKAGES += \
-    LeDoze
+    LeDoze \
+    LeX620BrightnessOverlay
 
 # Camera
 PRODUCT_PACKAGES += \

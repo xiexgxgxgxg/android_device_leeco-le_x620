@@ -83,6 +83,15 @@ PRODUCT_PACKAGES += \
     libmtk_symbols \
     libril_x620_shim
 
+# Publish the EUI sensor module through the Android 11 sensors HAL.
+PRODUCT_PACKAGES += \
+    android.hardware.sensors@1.0-impl \
+    android.hardware.sensors@1.0-service \
+    sensors.mt6797
+
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/rootdir/x620-sensors.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/x620-sensors.rc
+
 # GPS
 PRODUCT_PACKAGES += \
     android.hardware.gnss@1.0-impl \

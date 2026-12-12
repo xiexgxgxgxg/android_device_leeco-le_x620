@@ -18,6 +18,7 @@ Use the `lineage-18.1` branch of each project in an Android 11 LineageOS source 
 | Area | Current verification |
 | --- | --- |
 | Display and fingerprint | Android boots and the display and Goodix stack initialize. |
+| Sensors | Ambient light drives automatic brightness. In a live earpiece call, covering the proximity sensor turned the display off and uncovering it restored the display. |
 | Cameras and codecs | Front and rear cameras, the Snap launcher, and MediaTek AVC hardware codecs have been exercised on the X620. Frame rate varies by mode and lighting. |
 | USB | The original USB settings page can switch modes. MTP passed a file write and read-back comparison. USB tethering passed a computer-side HTTPS request routed through the phone. |
 | Wi-Fi hotspot | Hotspot starts on `ap0` and a client connected on hardware. The service applied name and password changes after restarting the hotspot. |

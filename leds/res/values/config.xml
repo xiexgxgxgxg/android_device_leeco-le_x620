@@ -1,0 +1,4 @@
+<resources>
+    <!-- RGB notifications (1), RGB battery (2), pulse (8), battery LED (64). -->
+    <integer name="config_deviceLightCapabilities">75</integer>
+</resources>

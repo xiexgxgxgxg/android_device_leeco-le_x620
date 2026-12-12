@@ -237,7 +237,12 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/permissions/android.hardware.camera.xml:system/etc/permissions/android.hardware.camera.xml \
     $(LOCAL_PATH)/configs/permissions/android.hardware.consumerir.xml:system/etc/permissions/android.hardware.consumerir.xml
 
+# RGB battery and notification indicator
+PRODUCT_PACKAGES += LeX620LedOverlay
+
 # Consumer infrared
+PRODUCT_VENDOR_PROPERTIES += ro.hardware.consumerir=x620
+PRODUCT_PACKAGES += consumerir.x620
 PRODUCT_PACKAGES += \
     android.hardware.ir@1.0-impl \
     android.hardware.ir@1.0-service

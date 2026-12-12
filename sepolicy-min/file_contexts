@@ -15,3 +15,4 @@
 /data/vendor/x620-gatekeeper(/.*)? u:object_r:x620_gatekeeper_data_file:s0
 
 /(vendor|system/vendor)/bin/hw/android\.hardware\.usb@1\.0-service\.x620 u:object_r:hal_usb_default_exec:s0
+/dev/irtx u:object_r:x620_irtx_device:s0

@@ -8,6 +8,8 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/languages_full.mk)
 # Inherit from hardware-specific part of the product configuration
 $(call inherit-product, device/leeco/le_x620/device.mk)
 
+LINEAGE_VERSION_APPEND_TIME_OF_DAY := false
+
 # Inherit some common CM stuff.
 $(call inherit-product, vendor/lineage/config/common_full_phone.mk)
 

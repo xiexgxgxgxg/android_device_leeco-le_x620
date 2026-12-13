@@ -15,15 +15,20 @@ apply_patch() {
     git -C "$top/$project" apply "$patch"
 }
 
+apply_patch hardware/interfaces hardware_interfaces-x620-camera-probe.patch
+apply_patch hardware/interfaces hardware_interfaces-x620-sensors.patch
 apply_patch hardware/interfaces hardware_interfaces-x620-bluetooth.patch
 apply_patch hardware/interfaces hardware_interfaces-x620-legacy-audio.patch
-apply_patch hardware/interfaces hardware_interfaces-x620-hwc-fence.patch
-apply_patch hardware/interfaces hardware_interfaces-x620-client-target.patch
-apply_patch hardware/interfaces hardware_interfaces-x620-present-fence.patch
+# Apply the three overlapping fence changes as one reversible diff.
+apply_patch hardware/interfaces hardware_interfaces-x620-composer.patch
 apply_patch hardware/ril hardware_ril-x620.patch
 apply_patch system/bt system_bt-x620.patch
 apply_patch packages/apps/Bluetooth packages_apps_Bluetooth-x620.patch
 apply_patch packages/apps/Settings packages_apps_Settings-x620.patch
+apply_patch packages/apps/Snap packages_apps_Snap-x620.patch
+apply_patch frameworks/av frameworks_av-x620-recording.patch
+apply_patch system/libhidl system_libhidl-x620-service-waits.patch
+apply_patch system/core system_core-x620-refbase.patch
 apply_patch frameworks/native frameworks_native-x620-wallpaper.patch
 apply_patch frameworks/native frameworks_native-x620-fence-abi.patch
 apply_patch packages/apps/Trebuchet packages_apps_Trebuchet-x620-launch-animation.patch

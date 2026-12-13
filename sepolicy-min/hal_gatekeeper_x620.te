@@ -1,3 +1,4 @@
 type x620_gatekeeper_data_file, file_type, data_file_type;
 allow hal_gatekeeper_default x620_gatekeeper_data_file:dir rw_dir_perms;
 allow hal_gatekeeper_default x620_gatekeeper_data_file:file create_file_perms;
+allow hal_gatekeeper_default x620_tee:unix_stream_socket connectto;

@@ -1,0 +1,5 @@
+# MT6797 exposes its JPEG encoder through a read-only proc file.
+type x620_proc_jpeg, fs_type, proc_type;
+allow hal_camera_default x620_proc_jpeg:file { open read getattr ioctl };
+# JPEG_ENC init, config, wait, deinit, start and warm reset.
+allowxperm hal_camera_default x620_proc_jpeg:file ioctl { 0x780b-0x780f 0x7814 };

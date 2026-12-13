@@ -1,0 +1,12 @@
+service vendor.x620-touch /vendor/bin/hw/vendor.lineage.touch@1.0-service.x620
+    class hal
+    user system
+    group system
+    interface vendor.lineage.touch@1.0::IKeyDisabler default
+    disabled
+
+on post-fs
+    wait /sys/devices/virtual/input/input10/0dbutton 3
+    chown system system /sys/devices/virtual/input/input10/0dbutton
+    chmod 0660 /sys/devices/virtual/input/input10/0dbutton
+    start vendor.x620-touch

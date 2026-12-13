@@ -18,6 +18,7 @@
 <!-- Camera app resources that may need to be customized
      for different hardware or product builds. -->
 <resources>
+    <bool name="release_camera_on_module_change">true</bool>
 
     <bool name="keep_camera_launcher_enabled">true</bool>
     <string name="pref_video_quality_default" translatable="false">1280x720</string>

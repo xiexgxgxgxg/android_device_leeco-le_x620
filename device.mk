@@ -30,7 +30,7 @@ PRODUCT_COPY_FILES += \
     frameworks/av/media/libstagefright/data/media_codecs_google_telephony.xml:system/etc/media_codecs_google_telephony.xml \
     frameworks/av/media/libstagefright/data/media_codecs_google_video_le.xml:system/etc/media_codecs_google_video_le.xml \
     frameworks/av/services/audiopolicy/config/a2dp_audio_policy_configuration.xml:/system/etc/a2dp_audio_policy_configuration.xml \
-    frameworks/av/services/audiopolicy/config/audio_policy_volumes.xml:/system/etc/audio_policy_volumes.xml \
+    $(LOCAL_PATH)/configs/audio/audio_policy_volumes.xml:/system/etc/audio_policy_volumes.xml \
     frameworks/av/services/audiopolicy/config/default_volume_tables.xml:/system/etc/default_volume_tables.xml \
     frameworks/av/services/audiopolicy/config/r_submix_audio_policy_configuration.xml:/system/etc/r_submix_audio_policy_configuration.xml \
     frameworks/av/services/audiopolicy/config/usb_audio_policy_configuration.xml:/system/etc/usb_audio_policy_configuration.xml
@@ -74,6 +74,8 @@ PRODUCT_PACKAGES += android.hardware.biometrics.fingerprint@2.1-service.x620
 PRODUCT_PACKAGES += android.hardware.usb@1.0-service.x620
 
 # MTK Helpers
+PRODUCT_PACKAGES += libx620_logprint libx620_display_compat
+
 PRODUCT_PACKAGES += \
     libgralloc_extra \
     libgui_ext \
@@ -82,6 +84,12 @@ PRODUCT_PACKAGES += \
     audio.primary.mt6797 \
     libmtk_symbols \
     libril_x620_shim
+
+# The MT6797 vibrator uses the timed_output driver.
+PRODUCT_PACKAGES += \
+    vibrator.default \
+    android.hardware.vibrator@1.0-impl \
+    android.hardware.vibrator@1.0-service
 
 # Publish the EUI sensor module through the Android 11 sensors HAL.
 PRODUCT_PACKAGES += \
@@ -141,7 +149,14 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/rootdir/ueventd.mt6797.rc:root/ueventd.mt6797.rc \
     $(LOCAL_PATH)/rootdir/init.project.rc:root/init.project.rc
 
-# RIL
+# The EUI modem needs the IMS network client and radio event reader on all builds.
+PRODUCT_PACKAGES += libx620_volte_compat
+PRODUCT_PACKAGES += x620-ims-test
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/rootdir/x620-rild.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/x620-rild.rc \
+    $(LOCAL_PATH)/rootdir/x620-volte.rc:system/etc/init/x620-volte.rc \
+    hardware/leeco/ril/x620_volte/diagnostics/x620-ims-test.rc:system/etc/init/x620-ims-test.rc
+
 PRODUCT_PROPERTY_OVERRIDES += \
     ro.kernel.android.checkjni=0 \
     ro.telephony.ril_class=MediaTekRIL \
@@ -165,17 +180,8 @@ PRODUCT_PACKAGES += \
 PRODUCT_COPY_FILES += \
     vendor/leeco/le_x620/system/etc/firmware/WIFI_RAM_CODE_6797:$(TARGET_COPY_OUT_VENDOR)/firmware/WIFI_RAM_CODE_6797
 
-PRODUCT_VENDOR_PROPERTIES += \
-    ro.vendor.wifi.sap.interface=ap0 \
-    ro.vendor.bluetooth.le_data_length_broken=true \
-    ro.vendor.bluetooth.factory_bdaddr_file=/nvdata/APCFG/APRDEB/BT_Addr
-
-# Default.prop
-PRODUCT_SYSTEM_PROPERTIES += \
-    persist.service.acm.enable=0 \
-    ro.mount.fs=EXT4 \
-    camera.disable_zsl_mode=1 \
-    camera.preconfigure_slow_jpeg=1
+# Match the service identity and capabilities used on the test handset.
+PRODUCT_COPY_FILES += $(LOCAL_PATH)/rootdir/x620-wifi.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/x620-wifi.rc
 
 # build.prop
 PRODUCT_PROPERTY_OVERRIDES += \
@@ -237,11 +243,18 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/permissions/android.hardware.camera.xml:system/etc/permissions/android.hardware.camera.xml \
     $(LOCAL_PATH)/configs/permissions/android.hardware.consumerir.xml:system/etc/permissions/android.hardware.consumerir.xml
 
+PRODUCT_COPY_FILES += $(LOCAL_PATH)/rootdir/x620-drm.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/x620-drm.rc
+
+# Legacy 32-bit Widevine plug-in and platform ClearKey service
+PRODUCT_PACKAGES += \
+    android.hardware.drm@1.0-impl.x620 \
+    android.hardware.drm@1.0-service \
+    android.hardware.drm@1.3-service.clearkey
+
 # RGB battery and notification indicator
 PRODUCT_PACKAGES += LeX620LedOverlay
 
 # Consumer infrared
-PRODUCT_VENDOR_PROPERTIES += ro.hardware.consumerir=x620
 PRODUCT_PACKAGES += consumerir.x620
 PRODUCT_PACKAGES += \
     android.hardware.ir@1.0-impl \
@@ -256,6 +269,12 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += LeX620Messaging
 
 # Camera
+PRODUCT_COPY_FILES += $(LOCAL_PATH)/rootdir/x620-audio.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/x620-audio.rc
+PRODUCT_COPY_FILES += $(LOCAL_PATH)/rootdir/x620-camera.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/x620-camera.rc
+PRODUCT_PACKAGES += \
+    android.hardware.camera.provider@2.4-service \
+    android.hardware.camera.provider@2.4-impl \
+    android.hardware.camera.provider@2.4-legacy
 PRODUCT_PACKAGES += \
     Snap
 
@@ -297,22 +316,24 @@ PRODUCT_PACKAGES += \
 
 
 # Thermal
+PRODUCT_PACKAGES += android.hardware.thermal@2.0-service.x620
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/thermal/.ht120.mtc:system/etc/.tp/.ht120.mtc \
     $(LOCAL_PATH)/configs/thermal/thermal.conf:system/etc/.tp/thermal.conf \
     $(LOCAL_PATH)/configs/thermal/thermal.off.conf:system/etc/.tp/thermal.off.conf \
-    $(LOCAL_PATH)/configs/thermal/.thermal_policy_00:system/.tp/.thermal_policy_00 \
+    $(LOCAL_PATH)/configs/thermal/.thermal_policy_00:system/etc/.tp/.thermal_policy_00 \
     $(LOCAL_PATH)/configs/thermal/.thermal_policy_01:system/etc/.tp/.thermal_policy_01 \
     $(LOCAL_PATH)/configs/thermal/.thermal_policy_02:system/etc/.tp/.thermal_policy_02 \
     $(LOCAL_PATH)/configs/thermal/.thermal_policy_03:system/etc/.tp/.thermal_policy_03 \
 
 # Dalvik/HWUI
-# Queue one extra UI frame while the legacy display composer releases buffers.
-PRODUCT_SYSTEM_PROPERTIES += ro.hwui.render_ahead=1
-PRODUCT_SYSTEM_PROPERTIES += ro.surface_flinger.force_wallpaper_client_composition=true
-# Keep a render target available while the display retires the previous frame.
-PRODUCT_SYSTEM_PROPERTIES += ro.surface_flinger.max_frame_buffer_acquired_buffers=3
 $(call inherit-product, frameworks/native/build/phone-xhdpi-2048-dalvik-heap.mk)
 
 # Call hwui memory config
 $(call inherit-product-if-exists, frameworks/native/build/phone-xxhdpi-3072-hwui-memory.mk)
+
+# Allow the setup wizard and LineageParts to switch the capacitive keys.
+PRODUCT_PACKAGES += vendor.lineage.touch@1.0-service.x620
+
+# The MT6797 port disables JIT. Compile the settings UI ahead of time.
+PRODUCT_DEXPREOPT_SPEED_APPS += Settings

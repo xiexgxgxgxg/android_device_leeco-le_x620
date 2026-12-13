@@ -1,0 +1,180 @@
+type x620_ccci, domain;
+type x620_ccci_exec, exec_type, file_type, system_file_type;
+init_daemon_domain(x620_ccci)
+
+type x620_mux, domain;
+type x620_mux_exec, exec_type, file_type, system_file_type;
+init_daemon_domain(x620_mux)
+
+type x620_ims, domain;
+type x620_ims_exec, exec_type, file_type, system_file_type;
+init_daemon_domain(x620_ims)
+
+type x620_mal, domain;
+type x620_mal_exec, exec_type, file_type, system_file_type;
+init_daemon_domain(x620_mal)
+
+type x620_tee, domain;
+type x620_tee_exec, exec_type, file_type, system_file_type;
+init_daemon_domain(x620_tee)
+
+type x620_gnss, domain;
+type x620_gnss_exec, exec_type, file_type, system_file_type;
+init_daemon_domain(x620_gnss)
+
+type x620_wmt, domain;
+type x620_wmt_exec, exec_type, file_type, system_file_type;
+init_daemon_domain(x620_wmt)
+
+type x620_nvram, domain;
+type x620_nvram_exec, exec_type, file_type, system_file_type;
+init_daemon_domain(x620_nvram)
+
+type x620_thermal, domain;
+type x620_thermal_exec, exec_type, file_type, system_file_type;
+init_daemon_domain(x620_thermal)
+
+type x620_fuel, domain;
+type x620_fuel_exec, exec_type, file_type, system_file_type;
+init_daemon_domain(x620_fuel)
+
+type x620_codec, domain;
+type x620_codec_exec, exec_type, file_type, system_file_type;
+init_daemon_domain(x620_codec)
+
+type x620_gui, domain;
+type x620_gui_exec, exec_type, file_type, system_file_type;
+init_daemon_domain(x620_gui)
+
+type x620_eng, domain;
+type x620_eng_exec, exec_type, file_type, system_file_type;
+init_daemon_domain(x620_eng)
+
+
+type x620_spm, domain;
+type x620_spm_exec, exec_type, file_type, system_file_type;
+init_daemon_domain(x620_spm)
+
+type x620_ir_uart, domain;
+type x620_ir_uart_exec, exec_type, file_type, system_file_type;
+init_daemon_domain(x620_ir_uart)
+
+type x620_compass, domain;
+type x620_compass_exec, exec_type, file_type, system_file_type;
+init_daemon_domain(x620_compass)
+type x620_gui_service, service_manager_type;
+binder_use(x620_gui)
+add_service(x620_gui, x620_gui_service)
+type x620_nvram_service, service_manager_type;
+binder_use(x620_nvram)
+add_service(x620_nvram, x620_nvram_service)
+type x620_codec_service, service_manager_type;
+binder_use(x620_codec)
+add_service(x620_codec, x620_codec_service)
+vendor_public_prop(x620_ccci_prop)
+vendor_public_prop(x620_ims_prop)
+vendor_public_prop(x620_wmt_prop)
+vendor_public_prop(x620_nvram_prop)
+vendor_public_prop(x620_codec_prop)
+
+# Kernel interfaces used by the display driver and multimedia HALs.
+allow { appdomain -isolated_app } x620_proc_ged:file r_file_perms;
+allow { bootanim surfaceflinger system_server hal_graphics_composer_default } x620_proc_ged:file r_file_perms;
+allow { hal_graphics_composer_default hal_camera_default mediacodec } x620_proc_m4u:file r_file_perms;
+allow hal_graphics_composer_default x620_sync_device:chr_file rw_file_perms;
+allow hal_graphics_composer_default self:netlink_kobject_uevent_socket { create bind read setopt };
+vndbinder_use(hal_graphics_composer_default)
+set_prop(mediacodec, x620_codec_prop)
+allow { hal_audio_default hal_graphics_composer_default mediacodec x620_ccci x620_nvram } x620_sysfs_info:file r_file_perms;
+allow hal_audio_default radio_device:chr_file rw_file_perms;
+allow hal_audio_default sysfs_switch:dir search;
+allow hal_audio_default sysfs_switch:file r_file_perms;
+allow hal_usb_default { sysfs_android_usb sysfs_switch }:dir search;
+allow hal_sensors_default sensors_device:chr_file rw_file_perms;
+allow hal_sensors_default x620_sysfs_sensors:dir search;
+allow hal_sensors_default x620_sysfs_sensors:file rw_file_perms;
+allow hal_light_default sysfs_leds:file rw_file_perms;
+allow x620_spm x620_spm_device:chr_file rw_file_perms;
+allow x620_ir_uart x620_ir_uart_device:chr_file rw_file_perms;
+
+# The modem and NVRAM service maintain the calibration data on /nvdata.
+allow fsck x620_config_block_device:blk_file rw_file_perms;
+allow { hal_audio_default hal_bluetooth_default x620_nvram x620_gnss x620_ccci kernel } system_data_file:lnk_file read;
+allow { hal_audio_default hal_bluetooth_default x620_gnss kernel } nvdata_file:dir search;
+allow { hal_audio_default hal_bluetooth_default x620_gnss kernel } nvdata_file:file r_file_perms;
+allow { x620_ccci x620_nvram } nvdata_file:dir rw_dir_perms;
+allow { x620_ccci x620_nvram } nvdata_file:file create_file_perms;
+allow hal_camera_default nvcfg_file:dir search;
+allow hal_camera_default nvcfg_file:file r_file_perms;
+allow x620_nvram rootfs:dir r_dir_perms;
+allow x620_nvram rootfs:file r_file_perms;
+allow x620_nvram x620_adc_device:chr_file rw_file_perms;
+allow x620_nvram sensors_device:chr_file r_file_perms;
+set_prop(x620_nvram, x620_nvram_prop)
+set_prop(x620_wmt, x620_wmt_prop)
+allow x620_wmt x620_wmt_device:chr_file rw_file_perms;
+allow hal_wifi_default x620_wifi_device:chr_file rw_file_perms;
+allow hal_bluetooth_default x620_bt_device:chr_file rw_file_perms;
+
+# Secure storage and Goodix.
+allow { x620_tee hal_fingerprint_default } tee_device:chr_file rw_file_perms;
+allow { hal_keymaster_default hal_fingerprint_default hal_drm_default } x620_tee:unix_stream_socket connectto;
+allow x620_tee x620_tee_data:dir create_dir_perms;
+allow x620_tee x620_tee_data:file create_file_perms;
+allow x620_tee proc_stat:file r_file_perms;
+allow hal_fingerprint_default x620_fp_device:chr_file rw_file_perms;
+allow hal_fingerprint_default fingerprintd_data_file:dir write;
+allow { x620_tee hal_fingerprint_default x620_fuel } self:netlink_socket { bind create read write };
+
+net_domain(x620_gnss)
+allow x620_gnss self:netlink_generic_socket { bind create getattr read setopt write };
+allow x620_gnss radio_device:chr_file rw_file_perms;
+allow x620_gnss x620_sysfs_gps:file rw_file_perms;
+allow x620_gnss mtk_gps_data_file:dir create_dir_perms;
+allow x620_gnss mtk_gps_data_file:sock_file create_file_perms;
+allow system_server mtk_gps_device:chr_file r_file_perms;
+allow system_server x620_gnss:unix_dgram_socket sendto;
+allow system_server mtk_gps_data_file:dir search;
+allow system_server mtk_gps_data_file:sock_file write;
+
+allow x620_thermal x620_proc_thermal:dir search;
+allow x620_thermal x620_proc_thermal:file rw_file_perms;
+allow x620_thermal x620_thermal_data:dir rw_dir_perms;
+allow x620_thermal x620_thermal_data:file create_file_perms;
+allow x620_thermal self:capability { chown fowner fsetid };
+
+type x620_sysfs_camera_bw, fs_type, sysfs_type;
+allow hal_camera_default x620_sysfs_camera_bw:file rw_file_perms;
+allow hal_camera_default x620_sysfs_info:file r_file_perms;
+hal_client_domain(hal_camera_default, hal_graphics_allocator)
+allow hal_camera_default hal_graphics_mapper_hwservice:hwservice_manager find;
+allow hal_camera_default sensorservice_service:service_manager find;
+allow { x620_ccci x620_mux hal_audio_default } x620_sysfs_ccci:dir search;
+allow hal_audio_default x620_sysfs_ccci:file r_file_perms;
+allow x620_gnss x620_sysfs_info:file r_file_perms;
+allow x620_gnss x620_sysfs_gps:dir search;
+allow system_server mtk_gps_data_file:dir rw_dir_perms;
+allow system_server mtk_gps_data_file:sock_file create_file_perms;
+allow init { x620_sysfs_ccci x620_sysfs_gps x620_sysfs_sensors }:file setattr;
+get_prop({ hal_audio_default hal_bluetooth_default hal_camera_default x620_ccci x620_gnss x620_mal rild }, x620_nvram_prop)
+get_prop({ hal_bluetooth_default x620_gnss system_server }, x620_wmt_prop)
+allow x620_ims self:netlink_xfrm_socket nlmsg_write;
+allow rild proc_cmdline:file r_file_perms;
+
+# Only the vendor driver's own ioctl families on the two procfs interfaces.
+allowxperm { appdomain -isolated_app bootanim surfaceflinger system_server hal_graphics_composer_default } x620_proc_ged:file ioctl { 0x6700-0x670f };
+allowxperm { hal_graphics_composer_default hal_camera_default mediacodec } x620_proc_m4u:file ioctl { 0x7800-0x781f };
+binder_use(hal_camera_default)
+binder_call(hal_camera_default, system_server)
+allow hal_camera_default graphics_device:chr_file rw_file_perms;
+allow init x620_sysfs_camera_bw:file setattr;
+allow hal_camera_default system_server:unix_stream_socket { read write };
+
+# The X620 builds these three entry points on /system. Keep the standard
+# runtime domains without reusing executable labels reserved for /vendor.
+type x620_fingerprint_exec, exec_type, file_type, system_file_type;
+type x620_gatekeeper_exec, exec_type, file_type, system_file_type;
+type x620_viarild_exec, exec_type, file_type, system_file_type;
+domain_auto_trans(init, x620_fingerprint_exec, hal_fingerprint_default)
+domain_auto_trans(init, x620_gatekeeper_exec, hal_gatekeeper_default)
+domain_auto_trans(init, x620_viarild_exec, rild)

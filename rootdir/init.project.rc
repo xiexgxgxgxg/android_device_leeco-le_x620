@@ -220,7 +220,7 @@ service audio-daemon /system/bin/audiocmdservice_atci
 
 service wmtLoader /system/bin/wmt_loader
     user root
-    group root wifi
+    group root wifi system
     class core
     oneshot
 

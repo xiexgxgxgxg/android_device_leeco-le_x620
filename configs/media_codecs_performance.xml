@@ -119,31 +119,12 @@ Only the three quirks included above are recognized at this point:
             <Limit name="measured-frame-rate-176x144" range="136-474" />
             <Limit name="measured-frame-rate-352x288" range="120-419" />
         </MediaCodec>
-        <MediaCodec name="OMX.MTK.VIDEO.DECODER.AVC" type="video/avc" update="true">
-            <Limit name="measured-frame-rate-320x240" range="186-646" />
-            <Limit name="measured-frame-rate-720x480" range="124-433" />
-            <Limit name="measured-frame-rate-1280x720" range="74-256" />
-            <Limit name="measured-frame-rate-1920x1080" range="26-90" />
-        </MediaCodec>
          <MediaCodec name="OMX.MTK.VIDEO.DECODER.HEVC" type="video/hevc" update="true">
             <Limit name="measured-frame-rate-352x288" range="177-615" />
             <Limit name="measured-frame-rate-720x480" range="142-494" />
             <Limit name="measured-frame-rate-1280x720" range="75-262" />
             <Limit name="measured-frame-rate-1920x1080" range="38-132" />
             <Limit name="measured-frame-rate-3840x2160" range="14-48" />
-        </MediaCodec>
-        <MediaCodec name="OMX.MTK.VIDEO.DECODER.VPX" type="video/x-vnd.on2.vp8" update="true">
-            <Limit name="measured-frame-rate-320x240" range="158-549" />
-            <Limit name="measured-frame-rate-640x360" range="91-315" />
-            <Limit name="measured-frame-rate-1280x720" range="32-112" />
-            <Limit name="measured-frame-rate-1920x1080" range="23-79" />
-        </MediaCodec>
-        <MediaCodec name="OMX.MTK.VIDEO.DECODER.VP9" type="video/x-vnd.on2.vp9" update="true">
-            <Limit name="measured-frame-rate-320x240" range="87-304" />
-            <Limit name="measured-frame-rate-640x360" range="92-321" />
-            <Limit name="measured-frame-rate-1280x720" range="40-138" />
-            <Limit name="measured-frame-rate-1920x1080" range="23-79" />
-            <Limit name="measured-frame-rate-3840x2160" range="7-25" />
         </MediaCodec>
         <!-- Google codec -->
         <MediaCodec name="OMX.google.h263.decoder" type="video/3gpp" update="true">

@@ -1,0 +1,30 @@
+diff --git a/camera/provider/2.4/default/LegacyCameraProviderImpl_2_4.cpp b/camera/provider/2.4/default/LegacyCameraProviderImpl_2_4.cpp
+index 4cff1b7..86ca6c0 100644
+--- a/camera/provider/2.4/default/LegacyCameraProviderImpl_2_4.cpp
++++ b/camera/provider/2.4/default/LegacyCameraProviderImpl_2_4.cpp
+@@ -84,7 +84,9 @@ void LegacyCameraProviderImpl_2_4::addDeviceNames(int camera_id, CameraDeviceSta
+     if (cam_new) {
+         mCallbacks->cameraDeviceStatusChange(deviceNamePair.second, status);
+     }
++    // The X620 HAL1 close path crashes in CpuCtrlImp::uninit(). Use HAL3 for both APIs.
+     if (deviceVersion >= CAMERA_DEVICE_API_VERSION_3_2 &&
++            !property_get_bool("ro.camera.skip_legacy_probe", false) &&
+             mModule->isOpenLegacyDefined()) {
+         // try open_legacy to see if it actually works
+         struct hw_device_t* halDev = nullptr;
+diff --git a/camera/provider/2.4/default/service.cpp b/camera/provider/2.4/default/service.cpp
+index 4475f7d..f82bdec 100644
+--- a/camera/provider/2.4/default/service.cpp
++++ b/camera/provider/2.4/default/service.cpp
+@@ -38,9 +38,8 @@ const bool kLazyService = false;
+ int main()
+ {
+     ALOGI("CameraProvider@2.4 legacy service is starting.");
+-    // The camera HAL may communicate to other vendor components via
+-    // /dev/vndbinder
+-    android::ProcessState::initWithDriver("/dev/vndbinder");
++    // The EUI sensor client calls the framework sensorservice.
++    android::ProcessState::initWithDriver("/dev/binder");
+     status_t status;
+     if (kLazyService) {
+         status = defaultLazyPassthroughServiceImplementation<ICameraProvider>("legacy/0",

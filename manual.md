@@ -2,13 +2,16 @@
 
 Start with a LineageOS `lineage-18.1` checkout. Place the four X620 repositories at the paths listed in the [device README](README.md) and check out their `lineage-18.1` branches.
 
-The device tree contains [the existing platform compatibility patch helper](patches/apply-x620-fixes.sh). The device tree also archives the current X620 Snap changes, the netd init compatibility change, and the experimental telephony change under `patches/`. Those three files are raw Git diffs. Check them with `git apply --check` in the relevant project before selectively applying them to a build checkout. The telephony change predates the SIM investigation and still needs hardware validation.
+Use a dedicated X620 checkout. The [platform patch helper](patches/apply-x620-fixes.sh) applies the compatibility patches to the shared Android projects. Start with clean project files. If you applied an older version of the Snap or recording patches, save your changes and use clean files before applying the combined patches. The Snap patch now includes preview startup, lens and mode switching, and panorama cleanup. Do not stack the older switch patch on top.
 
-Build from the Android source root:
+The tested build uses the standard LineageOS camera session and converter sources, the X620 camera provider patch and the stock software AVC encoder source. Keep device-specific camera conversions and watch overlays from other products out of this checkout. The archived telephony and netd diffs are optional and were not applied in this build. The IMS helper is gated by `ro.mtk_volte_support`.
+
+Run the following from the Android source root.
 
 ```bash
+bash device/leeco/le_x620/patches/apply-x620-fixes.sh
 source build/envsetup.sh
-lunch lineage_le_x620-userdebug
+lunch lineage_le_x620-user
 m bacon
 ```
 

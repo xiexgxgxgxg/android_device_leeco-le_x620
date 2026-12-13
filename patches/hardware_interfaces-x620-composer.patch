@@ -1,0 +1,110 @@
+diff --git a/graphics/composer/2.1/utils/hwc2on1adapter/HWC2On1Adapter.cpp b/graphics/composer/2.1/utils/hwc2on1adapter/HWC2On1Adapter.cpp
+index 37021716c..8abf3a10c 100644
+--- a/graphics/composer/2.1/utils/hwc2on1adapter/HWC2On1Adapter.cpp
++++ b/graphics/composer/2.1/utils/hwc2on1adapter/HWC2On1Adapter.cpp
+@@ -24,10 +24,16 @@
+ 
+ 
+ #include <inttypes.h>
++#include <poll.h>
++#include <unistd.h>
+ 
++#include <cutils/properties.h>
++
++#include <algorithm>
+ #include <chrono>
+ #include <cstdlib>
+ #include <sstream>
++#include <string_view>
+ 
+ #include <hardware/hwcomposer.h>
+ #include <log/log.h>
+@@ -784,6 +790,15 @@ Error HWC2On1Adapter::Display::getType(int32_t* outType) {
+     return Error::None;
+ }
+ 
++static bool isX620() {
++    static const bool match = [] {
++        char device[PROPERTY_VALUE_MAX] = {};
++        property_get("ro.product.vendor.device", device, "");
++        return std::string_view(device) == "le_x620";
++    }();
++    return match;
++}
++
+ Error HWC2On1Adapter::Display::present(int32_t* outRetireFence) {
+     std::unique_lock<std::recursive_mutex> lock(mStateMutex);
+ 
+@@ -796,7 +811,13 @@ Error HWC2On1Adapter::Display::present(int32_t* outRetireFence) {
+         }
+     }
+ 
+-    *outRetireFence = mRetireFence.get()->dup();
++    // On the X620 the current HWC1 fence signals when CMDQ has programmed the
++    // replacement frame. SurfaceFlinger uses this fence to free its old target.
++    const bool useCurrentFence = isX620() && mHwc1Id == HWC_DISPLAY_PRIMARY;
++    *outRetireFence = (useCurrentFence ? mRetireFence.latest() : mRetireFence.get())->dup();
++    if (useCurrentFence) {
++        ATRACE_NAME("X620 current frame present fence");
++    }
+     ALOGV("[%" PRIu64 "] present returning retire fence %d", mId,
+             *outRetireFence);
+ 
+@@ -1277,8 +1298,25 @@ Error HWC2On1Adapter::Display::set(hwc_display_contents_1& hwcContents) {
+         return Error::NotValidated;
+     }
+ 
+-    // Set up the client/framebuffer target
+-    auto numLayers = hwcContents.numHwLayers;
++    // Set up the client/framebuffer target.
++    const auto numLayers = hwcContents.numHwLayers;
++    auto& clientTargetLayer = hwcContents.hwLayers[numLayers - 1];
++    const bool hasClientLayers = std::any_of(hwcContents.hwLayers, &clientTargetLayer,
++            [](const hwc_layer_1_t& layer) { return layer.compositionType == HWC_FRAMEBUFFER; });
++    const bool hasClientTarget = clientTargetLayer.compositionType == HWC_FRAMEBUFFER_TARGET;
++    int clientAcquireFd = hasClientTarget && hasClientLayers ? mClientTarget.getFence() : -1;
++
++    // The X620 HWC1 driver can submit the client target before its acquire fence signals.
++    if (isX620() && mHwc1Id == HWC_DISPLAY_PRIMARY && clientAcquireFd >= 0) {
++        struct pollfd acquire = {clientAcquireFd, POLLIN, 0};
++        ATRACE_NAME("Wait for X620 client target");
++        const int result = TEMP_FAILURE_RETRY(poll(&acquire, 1, 100));
++        if (result != 1 || !(acquire.revents & POLLIN)) {
++            ALOGE("X620 client target acquire fence did not signal");
++            close(clientAcquireFd);
++            return Error::NoResources;
++        }
++    }
+ 
+     // Close acquire fences on FRAMEBUFFER layers, since they will not be used
+     // by HWC
+@@ -1291,10 +1329,11 @@ Error HWC2On1Adapter::Display::set(hwc_display_contents_1& hwcContents) {
+         }
+     }
+ 
+-    auto& clientTargetLayer = hwcContents.hwLayers[numLayers - 1];
+-    if (clientTargetLayer.compositionType == HWC_FRAMEBUFFER_TARGET) {
++    if (hasClientTarget) {
+         clientTargetLayer.handle = mClientTarget.getBuffer();
+-        clientTargetLayer.acquireFenceFd = mClientTarget.getFence();
++        // Some HWC1 implementations ignore the framebuffer target when every
++        // layer is composed by the device, including its acquire fence.
++        clientTargetLayer.acquireFenceFd = clientAcquireFd;
+     } else {
+         ALOGE("[%" PRIu64 "] set: last HWC layer wasn't FRAMEBUFFER_TARGET",
+                 mId);
+diff --git a/graphics/composer/2.1/utils/hwc2on1adapter/include/hwc2on1adapter/HWC2On1Adapter.h b/graphics/composer/2.1/utils/hwc2on1adapter/include/hwc2on1adapter/HWC2On1Adapter.h
+index da771dc7a..b6ba3cae6 100644
+--- a/graphics/composer/2.1/utils/hwc2on1adapter/include/hwc2on1adapter/HWC2On1Adapter.h
++++ b/graphics/composer/2.1/utils/hwc2on1adapter/include/hwc2on1adapter/HWC2On1Adapter.h
+@@ -166,6 +166,10 @@ private:
+                 return mFences.front();
+             }
+ 
++            const sp<MiniFence>& latest() const {
++                return mFences.back();
++            }
++
+         private:
+             // There are always two fences in this queue.
+             std::queue<sp<MiniFence>> mFences;

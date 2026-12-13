@@ -1,0 +1,3 @@
+GuiExtService u:object_r:x620_gui_service:s0
+NvRAMAgent u:object_r:x620_nvram_service:s0
+mtk.codecservice u:object_r:x620_codec_service:s0

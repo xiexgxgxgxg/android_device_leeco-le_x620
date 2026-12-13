@@ -1,5 +1,25 @@
+diff --git a/jni/feature_mos/src/mosaic/Mosaic.cpp b/jni/feature_mos/src/mosaic/Mosaic.cpp
+index d5fc946..0797c83 100644
+--- a/jni/feature_mos/src/mosaic/Mosaic.cpp
++++ b/jni/feature_mos/src/mosaic/Mosaic.cpp
+@@ -44,12 +44,12 @@ Mosaic::~Mosaic()
+         if (frames[i])
+             delete frames[i];
+     }
+-    delete frames;
+-    delete rframes;
++    delete [] frames;
++    delete [] rframes;
+ 
+     for (int j = 0; j < owned_size; j++)
+         delete owned_frames[j];
+-    delete owned_frames;
++    delete [] owned_frames;
+ 
+     if (aligner != NULL)
+         delete aligner;
 diff --git a/res/values/config.xml b/res/values/config.xml
-index cb78e532c..ce36db846 100644
+index cb78e53..aec2fe6 100644
 --- a/res/values/config.xml
 +++ b/res/values/config.xml
 @@ -17,6 +17,10 @@
@@ -13,8 +33,83 @@ index cb78e532c..ce36db846 100644
      <!-- Maximum recording length in milliseconds. 0 means unlimited. -->
      <integer name="max_video_recording_length">0</integer>
  
+@@ -79,4 +83,5 @@
+ 
+     <!-- Enable support for bokeh mode -->
+     <bool name="support_bokeh_mode">false</bool>
++    <bool name="release_camera_on_module_change">false</bool>
+ </resources>
+diff --git a/src/com/android/camera/CameraActivity.java b/src/com/android/camera/CameraActivity.java
+index 6cca8da..b2ce42a 100644
+--- a/src/com/android/camera/CameraActivity.java
++++ b/src/com/android/camera/CameraActivity.java
+@@ -276,7 +276,7 @@ public class CameraActivity extends Activity
+     // FilmStripView.setDataAdapter fires 2 onDataLoaded calls before any data is actually loaded
+     // Keep track of data request here to avoid creating useless UpdateThumbnailTask.
+     private boolean mDataRequested;
+-    private Cursor mCursor;
++    private boolean mStorageReceiverRegistered;
+ 
+     private boolean mAutoTestEnabled = false;
+ 
+@@ -357,6 +357,10 @@ public class CameraActivity extends Activity
+     private BroadcastReceiver mSDcardMountedReceiver = new BroadcastReceiver() {
+         @Override
+         public void onReceive(Context context, Intent intent) {
++            if (Intent.ACTION_MEDIA_MOUNTED.equals(intent.getAction()) && !mPaused
++                    && !mSecureCamera && mDataAdapter != null && !isCaptureIntent()) {
++                mDataAdapter.requestLoad(getContentResolver());
++            }
+             Log.d(TAG, "SDcard status changed, update storage space");
+             updateStorageSpaceAndHint();
+         }
+@@ -369,6 +373,7 @@ public class CameraActivity extends Activity
+         filter.addAction(Intent.ACTION_MEDIA_UNMOUNTED);
+         filter.addDataScheme("file");
+         registerReceiver(mSDcardMountedReceiver, filter);
++        mStorageReceiverRegistered = true;
+     }
+ 
+     private class MainHandler extends Handler {
+@@ -1573,8 +1578,6 @@ public class CameraActivity extends Activity
+             return;
+         }
+ 
+-        mCursor = getContentResolver().query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+-                null, null, null, null);
+         GcamHelper.init(getContentResolver());
+ 
+         getWindow().requestFeature(Window.FEATURE_ACTION_BAR);
+@@ -1983,11 +1986,9 @@ public class CameraActivity extends Activity
+             mWakeLock.release();
+             Log.d(TAG, "wake lock release");
+         }
+-        if (mCursor != null) {
++        if (mStorageReceiverRegistered) {
+             unregisterReceiver(mSDcardMountedReceiver);
+-
+-            mCursor.close();
+-            mCursor=null;
++            mStorageReceiverRegistered = false;
+         }
+         if (mDataAdapter != null) {
+             mDataAdapter.stopLoading();
+@@ -2242,7 +2243,12 @@ public class CameraActivity extends Activity
+                 return;
+             }
+         }
+-        CameraHolder.instance().keep();
++        // Some HALs cannot reconfigure a live session for a different module.
++        if (getResources().getBoolean(R.bool.release_camera_on_module_change)) {
++            mForceReleaseCamera = true;
++        } else {
++            CameraHolder.instance().keep();
++        }
+         closeModule(mCurrentModule);
+         setModuleFromIndex(moduleIndex);
+ 
 diff --git a/src/com/android/camera/CameraSettings.java b/src/com/android/camera/CameraSettings.java
-index ad0c30ac6..16e13edd0 100755
+index ad0c30a..16e13ed 100644
 --- a/src/com/android/camera/CameraSettings.java
 +++ b/src/com/android/camera/CameraSettings.java
 @@ -559,9 +559,26 @@ public class CameraSettings {
@@ -67,10 +162,30 @@ index ad0c30ac6..16e13edd0 100755
      }
  
 diff --git a/src/com/android/camera/PhotoModule.java b/src/com/android/camera/PhotoModule.java
-index fb988b431..7cc8be2dd 100755
+index fb988b4..1a340a6 100644
 --- a/src/com/android/camera/PhotoModule.java
 +++ b/src/com/android/camera/PhotoModule.java
-@@ -3083,14 +3102,16 @@ public class PhotoModule
+@@ -189,6 +189,7 @@ public class PhotoModule
+     // needed because texture copy is done in GL thread. -1 means camera is not
+     // switching.
+     protected int mPendingSwitchCameraId = -1;
++    private volatile long mPreviewSwitchReadyAt;
+     private boolean mOpenCameraFail;
+     private boolean mCameraDisabled;
+ 
+@@ -749,8 +750,10 @@ public class PhotoModule
+     }
+ 
+     private void switchCamera() {
+-        if (mPaused) return;
++        if (mPaused || mCameraDevice == null || mPendingSwitchCameraId < 0) return;
+ 
++        // Keep the old surface alive while the final preview frames return.
++        stopPreview();
+         mUI.applySurfaceChange(PhotoUI.SURFACE_STATUS.HIDE);
+         Log.v(TAG, "Start to switch camera. id=" + mPendingSwitchCameraId);
+         mCameraId = mPendingSwitchCameraId;
+@@ -3083,14 +3086,19 @@ public class PhotoModule
          }
  
          setCameraParameters(UPDATE_PARAM_ALL);
@@ -87,14 +202,17 @@ index fb988b431..7cc8be2dd 100755
 +            mCameraDevice.setOneShotPreviewCallback(mHandler,
 +                    (data, camera) -> mUI.hidePreviewCover());
 +        }
++        mPreviewSwitchReadyAt = Long.MAX_VALUE;
          mCameraDevice.startPreview();
++        // The X620 3A worker initializes asynchronously after preview starts.
++        mPreviewSwitchReadyAt = SystemClock.uptimeMillis() + 650;
 +        if (!useFrameCallback) {
 +            mHandler.post(() -> mUI.hidePreviewCover());
 +        }
  
          mHandler.sendEmptyMessage(ON_PREVIEW_STARTED);
  
-@@ -3131,6 +3152,15 @@ public class PhotoModule
+@@ -3131,6 +3139,15 @@ public class PhotoModule
          // Reset preview frame rate to the maximum because it may be lowered by
          // video camera application.
          int[] fpsRange = CameraUtil.getPhotoPreviewFpsRange(mParameters);
@@ -110,7 +228,7 @@ index fb988b431..7cc8be2dd 100755
          if (fpsRange != null && fpsRange.length > 0) {
              mParameters.setPreviewFpsRange(
                      fpsRange[Parameters.PREVIEW_FPS_MIN_INDEX],
-@@ -4054,24 +4084,18 @@ public class PhotoModule
+@@ -4054,24 +4071,18 @@ public class PhotoModule
          // Set picture size.
          String pictureSize = mPreferences.getString(
                  CameraSettings.KEY_PICTURE_SIZE, null);
@@ -145,8 +263,33 @@ index fb988b431..7cc8be2dd 100755
  
          // Set a preview size that is closest to the viewfinder height and has
          // the right aspect ratio.
+@@ -5037,9 +5048,23 @@ public class PhotoModule
+ 
+     @Override
+     public void onCameraPickerClicked(int cameraId) {
+-        if (mPaused || mPendingSwitchCameraId != -1) return;
++        if (mPaused || mCameraDevice == null || mPendingSwitchCameraId != -1
++                || cameraId == mCameraId || mCameraState == SNAPSHOT_IN_PROGRESS
++                || mCameraState == LONGSHOT || mCameraState == PREVIEW_STOPPED) return;
+ 
++        if (mPreviewSwitchReadyAt == Long.MAX_VALUE) return;
+         mPendingSwitchCameraId = cameraId;
++        if (SystemClock.uptimeMillis() < mPreviewSwitchReadyAt) {
++            mHandler.postAtTime(() -> {
++                if (mPaused || mCameraState == PREVIEW_STOPPED ||
++                        mCameraState == SNAPSHOT_IN_PROGRESS || mCameraState == LONGSHOT) {
++                    mPendingSwitchCameraId = -1;
++                    return;
++                }
++                if (mPendingSwitchCameraId == cameraId) switchCamera();
++            }, mPreviewSwitchReadyAt);
++            return;
++        }
+ 
+         Log.v(TAG, "Start to switch camera. cameraId=" + cameraId);
+         // We need to keep a preview frame for the animation before
 diff --git a/src/com/android/camera/SetActivitiesCameraReceiver.java b/src/com/android/camera/SetActivitiesCameraReceiver.java
-index c2db30511..4e70e4ebb 100644
+index c2db305..4e70e4e 100644
 --- a/src/com/android/camera/SetActivitiesCameraReceiver.java
 +++ b/src/com/android/camera/SetActivitiesCameraReceiver.java
 @@ -49,10 +49,11 @@ public class SetActivitiesCameraReceiver extends BroadcastReceiver {
@@ -165,7 +308,7 @@ index c2db30511..4e70e4ebb 100644
              : PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
  
 diff --git a/src/com/android/camera/VideoModule.java b/src/com/android/camera/VideoModule.java
-index d4b8664c4..834b982b2 100755
+index d4b8664..e4d9098 100644
 --- a/src/com/android/camera/VideoModule.java
 +++ b/src/com/android/camera/VideoModule.java
 @@ -1371,14 +1371,16 @@ public class VideoModule implements CameraModule,
@@ -192,3 +335,126 @@ index d4b8664c4..834b982b2 100755
              mPreviewing = true;
              onPreviewStarted();
          } catch (Throwable ex) {
+@@ -3106,11 +3108,13 @@ public class VideoModule implements CameraModule,
+     }
+ 
+     private void switchCamera() {
+-        if (mPaused)  {
++        if (mPaused || mMediaRecorderRecording || mCameraDevice == null)  {
+             return;
+         }
+ 
+         Log.d(TAG, "Start to switch camera.");
++        // Drain the current preview before changing surfaces on the legacy HAL.
++        if (mPreviewing) stopPreview();
+         mUI.applySurfaceChange(VideoUI.SURFACE_STATUS.HIDE);
+         mCameraId = mPendingSwitchCameraId;
+         mPendingSwitchCameraId = -1;
+@@ -3123,6 +3127,11 @@ public class VideoModule implements CameraModule,
+         mPreferences.setLocalId(mActivity, mCameraId);
+         CameraSettings.upgradeLocalPreferences(mPreferences.getLocal());
+         openCamera();
++        if (mCameraDevice == null) {
++            // CameraUtil reports the open error to the activity.
++            mSwitchingCamera = false;
++            return;
++        }
+ 
+         CameraHolder.CameraInfo info = CameraHolder.instance().getCameraInfo()[mCameraId];
+         boolean mirror = (info.facing == CameraHolder.CameraInfo.CAMERA_FACING_FRONT);
+@@ -3313,7 +3322,8 @@ public class VideoModule implements CameraModule,
+     // required by OnPreferenceChangedListener
+     @Override
+     public void onCameraPickerClicked(int cameraId) {
+-        if (mPaused || mPendingSwitchCameraId != -1) return;
++        if (mPaused || mSwitchingCamera || mPendingSwitchCameraId != -1
++                || mMediaRecorderRecording || mCameraDevice == null) return;
+ 
+         mPendingSwitchCameraId = cameraId;
+         Log.d(TAG, "Start to copy texture.");
+diff --git a/src/com/android/camera/WideAnglePanoramaModule.java b/src/com/android/camera/WideAnglePanoramaModule.java
+index e1edcad..4520945 100644
+--- a/src/com/android/camera/WideAnglePanoramaModule.java
++++ b/src/com/android/camera/WideAnglePanoramaModule.java
+@@ -266,6 +266,7 @@ public class WideAnglePanoramaModule
+                     }
+                     renderer = mMosaicPreviewRenderer;
+                 }
++                mUI.hidePreviewCover();
+                 if (mRootView.getVisibility() != View.VISIBLE) {
+                     renderer.showPreviewFrameSync();
+                     mRootView.setVisibility(View.VISIBLE);
+@@ -382,12 +383,12 @@ public class WideAnglePanoramaModule
+ 
+     private void releaseCamera() {
+         if (mCameraDevice != null) {
++            mCameraDevice.setErrorCallback(null);
+             if (mActivity.isForceReleaseCamera()) {
+                 CameraHolder.instance().strongRelease();
+             } else {
+                 CameraHolder.instance().release();
+             }
+-            mCameraDevice.setErrorCallback(null);
+             mCameraDevice = null;
+             mCameraState = PREVIEW_STOPPED;
+         }
+@@ -841,7 +842,9 @@ public class WideAnglePanoramaModule
+         if (mPreviewFocused) {
+             mUI.showPreviewUI();
+         }
+-        mMosaicFrameProcessor.reset();
++        if (mMosaicFrameProcessorInitialized) {
++            mMosaicFrameProcessor.reset();
++        }
+     }
+ 
+     private void resetToPreviewIfPossible() {
+@@ -978,6 +981,7 @@ public class WideAnglePanoramaModule
+         mActivity.initPowerShutter(mPreferences);
+ 
+         synchronized (mRendererLock) {
++            mMosaicPreviewConfigured = false;
+             mCameraTexture = null;
+ 
+             // The preview renderer might not have a chance to be initialized
+@@ -1173,13 +1177,8 @@ public class WideAnglePanoramaModule
+             mCameraTexture.setOnFrameAvailableListener(this);
+             mCameraDevice.setPreviewTexture(mCameraTexture);
+         }
+-        mCameraDevice.setOneShotPreviewCallback(mMainHandler,
+-                new CameraManager.CameraPreviewDataCallback() {
+-                    @Override
+-                    public void onPreviewFrame(byte[] data, CameraProxy camera) {
+-                        mUI.hidePreviewCover();
+-                    }
+-                });
++        // The renderer already receives the first frame via SurfaceTexture.
++        // A byte-array callback would add a second preview stream to the HAL.
+         mCameraDevice.startPreview();
+         mCameraState = PREVIEW_ACTIVE;
+     }
+diff --git a/src/com/android/camera/data/CameraDataAdapter.java b/src/com/android/camera/data/CameraDataAdapter.java
+index 95c1ea7..1efce36 100644
+--- a/src/com/android/camera/data/CameraDataAdapter.java
++++ b/src/com/android/camera/data/CameraDataAdapter.java
+@@ -296,6 +296,20 @@ public class CameraDataAdapter implements LocalDataAdapter {
+          */
+         @Override
+         protected LocalDataList doInBackground(ContentResolver... resolver) {
++            // MediaProvider can start before the primary volume is attached.
++            // A mount broadcast or resume will reload the filmstrip.
++            try {
++                return loadMedia(resolver);
++            } catch (IllegalArgumentException e) {
++                String message = e.getMessage();
++                if (message == null || !message.startsWith("Volume ")
++                        || !message.endsWith(" not found")) throw e;
++                Log.i(TAG, "Deferring filmstrip until media storage is ready");
++                return new LocalDataList();
++            }
++        }
++
++        private LocalDataList loadMedia(ContentResolver[] resolver) {
+             LocalDataList l = new LocalDataList();
+             // Photos
+             Cursor c = resolver[0].query(

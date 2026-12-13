@@ -145,7 +145,7 @@ ro.mtk_audio_change_support=1
 ro.mtk_perfservice_support=1
 ro.mtk_oma_drm_support=1
 ro.mtk_cta_drm_support=1
-ro.mtk_widevine_drm_l1_support=1
+ro.mtk_trustonic_tee_support=1
 ro.mtk_audio_ape_support=1
 ro.mtk_flv_playback_support=1
 ro.mtk_wmv_playback_support=1
@@ -167,6 +167,10 @@ ro.mtk.c2k.om.mode=cllwtg
 ro.mtk_md_sbp_custom_value=0
 persist.radio.mtk_dsbp_support=1
 persist.mtk_dynamic_ims_switch=0
+ro.mtk_ims_support=1
+ro.mtk_volte_support=1
+persist.mtk.volte.enable=1
+persist.chiptest.enable=0
 persist.sys.le_fast_chrg_enable=1
 
 windowsmgr.max_events_per_sec=150
@@ -176,3 +180,20 @@ ro.ril.disable.power.collapse=1
 debug.performance.tuning=0
 video.accelerate.hw=1
 ro.audio.legacy_pre_oreo=true
+
+# Keep an extra frame available while the legacy composer retires buffers.
+ro.hwui.render_ahead=1
+ro.surface_flinger.force_wallpaper_client_composition=true
+ro.surface_flinger.max_frame_buffer_acquired_buffers=3
+
+# Legacy MTK camera stream configuration
+camera.disable_zsl_mode=1
+camera.preconfigure_slow_jpeg=1
+
+# Vendor is part of system. This product does not split property overrides.
+ro.vendor.wifi.sap.interface=ap0
+ro.vendor.bluetooth.le_data_length_broken=true
+ro.vendor.bluetooth.factory_bdaddr_file=/nvdata/APCFG/APRDEB/BT_Addr
+ro.hardware.consumerir=x620
+ro.camera.skip_legacy_probe=1
+debug.camera.force_device=3

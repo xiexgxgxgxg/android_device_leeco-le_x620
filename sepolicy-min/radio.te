@@ -1,0 +1,66 @@
+hwbinder_use(x620_ccci)
+get_prop(x620_ccci, hwservicemanager_prop)
+allow x620_ccci system_suspend_hwservice:hwservice_manager find;
+binder_call(x620_ccci, system_suspend_server)
+allow x620_ccci radio_device:chr_file rw_file_perms;
+allow x620_ccci x620_sysfs_ccci:file rw_file_perms;
+allow x620_ccci x620_modem_data:dir create_dir_perms;
+allow x620_ccci x620_modem_data:file create_file_perms;
+allow x620_ccci { protect_f_data_file protect_s_data_file }:dir r_dir_perms;
+allow x620_ccci { protect_f_data_file protect_s_data_file }:file r_file_perms;
+set_prop(x620_ccci, x620_ccci_prop)
+get_prop(rild, x620_ccci_prop)
+
+allow { x620_mux x620_mal } x620_radio_dir:dir rw_dir_perms;
+allow { x620_mux x620_mal } x620_radio_dir:lnk_file create_file_perms;
+allow rild x620_radio_dir:dir search;
+allow rild x620_radio_dir:lnk_file read;
+allow { x620_mux x620_mal } devpts:chr_file { setattr rw_file_perms };
+allow rild devpts:chr_file rw_file_perms;
+allow x620_mux radio_device:chr_file rw_file_perms;
+allow x620_mux x620_sysfs_ccci:file r_file_perms;
+allow x620_mux self:capability { chown fowner setuid };
+allow x620_mal self:capability setuid;
+allow x620_mal self:capability2 wake_alarm;
+set_prop(x620_mux, radio_prop)
+set_prop(x620_mal, radio_prop)
+unix_socket_connect(rild, x620_mal, x620_mal)
+unix_socket_connect(x620_mal, rild, rild)
+allow x620_mal x620_mal_socket:sock_file write;
+
+net_domain(x620_ims)
+allow x620_ims x620_ims_socket:sock_file write;
+allow x620_ims self:capability { net_admin setuid setgid };
+allow x620_ims self:netlink_xfrm_socket { create bind read write nlmsg_read };
+set_prop(x620_ims, x620_ims_prop)
+
+# The two standalone Java helpers use app_process, without running as zygote.
+type x620_ims_client, domain;
+domain_trans(init, zygote_exec, x620_ims_client)
+binder_use(x620_ims_client)
+binder_call(x620_ims_client, system_server)
+binder_call(system_server, x620_ims_client)
+binder_call(x620_ims_client, radio)
+allow x620_ims_client { connectivity_service radio_service }:service_manager find;
+allow x620_ims_client self:netlink_route_socket { create bind read write nlmsg_read };
+allow x620_ims x620_sysfs_ccci:dir search;
+allow x620_ims x620_sysfs_ccci:file r_file_perms;
+unix_socket_connect(x620_mal, x620_ims, x620_ims)
+allow x620_mal self:netlink_route_socket { bind create read write nlmsg_read };
+allow x620_ims_client dalvikcache_data_file:dir { search getattr };
+allow x620_ims_client system_file:file lock;
+allow x620_ims_client self:udp_socket { create ioctl };
+type x620_ims_client_tmpfs, file_type;
+tmpfs_domain(x620_ims_client)
+unix_socket_connect(x620_ims_client, x620_ims, x620_mal)
+unix_socket_connect(x620_ims_client, rild, rild)
+allow x620_ims radio_device:chr_file rw_file_perms;
+
+# The stock modem daemons use property control messages to order startup.
+vendor_internal_prop(x620_ctl_mux_prop)
+vendor_internal_prop(x620_ctl_rild_prop)
+set_prop(x620_ccci, x620_ctl_mux_prop)
+set_prop(x620_mux, x620_ctl_rild_prop)
+allow x620_ims_client x620_radio_dir:dir search;
+allow x620_ims_client x620_radio_dir:lnk_file read;
+allow x620_ims_client devpts:chr_file rw_file_perms;

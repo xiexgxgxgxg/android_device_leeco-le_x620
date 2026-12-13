@@ -23,6 +23,7 @@ on post-fs-data
     mkdir /data/nvram/md  0770 root system
     mkdir /data/nvram/md3  0770 root system
     mkdir /data/md3	0770 root system
+    restorecon_recursive /data/md3
 #  Build-in Modified - S
 #    insmod /system/lib/modules/ccci_plat.ko
 #    insmod /system/lib/modules/ccci.ko
@@ -32,7 +33,7 @@ on post-fs-data
 
 #SeLinux
     mkdir /data/ccci_cfg 0770 system radio
-    restorecon /data/ccci_cfg
+    restorecon_recursive /data/ccci_cfg
     restorecon_recursive /protect_f
     restorecon_recursive /protect_s
     

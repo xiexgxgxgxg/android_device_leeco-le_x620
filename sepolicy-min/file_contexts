@@ -16,3 +16,81 @@
 
 /(vendor|system/vendor)/bin/hw/android\.hardware\.usb@1\.0-service\.x620 u:object_r:hal_usb_default_exec:s0
 /dev/irtx u:object_r:x620_irtx_device:s0
+
+# Legacy EUI services shipped on the system partition.
+/system/bin/ccci_fsd  u:object_r:x620_ccci_exec:s0
+/system/bin/ccci_mdinit  u:object_r:x620_ccci_exec:s0
+/system/bin/md_ctrl  u:object_r:x620_ccci_exec:s0
+/system/bin/gsm0710muxd  u:object_r:x620_mux_exec:s0
+/system/bin/volte_stack  u:object_r:x620_ims_exec:s0
+/system/bin/volte_imcb  u:object_r:x620_ims_exec:s0
+/system/bin/volte_ua  u:object_r:x620_ims_exec:s0
+/system/bin/mtkmal  u:object_r:x620_mal_exec:s0
+/system/bin/mcDriverDaemon  u:object_r:x620_tee_exec:s0
+/system/xbin/mnld  u:object_r:x620_gnss_exec:s0
+/system/bin/mtk_agpsd  u:object_r:x620_gnss_exec:s0
+/system/bin/wifi2agps  u:object_r:x620_gnss_exec:s0
+/system/bin/wmt_loader  u:object_r:x620_wmt_exec:s0
+/system/bin/6620_launcher  u:object_r:x620_wmt_exec:s0
+/system/bin/nvram_agent_binder  u:object_r:x620_nvram_exec:s0
+/system/bin/nvram_daemon  u:object_r:x620_nvram_exec:s0
+/system/bin/thermald  u:object_r:x620_thermal_exec:s0
+/system/bin/thermal  u:object_r:x620_thermal_exec:s0
+/system/bin/thermal_manager  u:object_r:x620_thermal_exec:s0
+/system/bin/fuelgauged  u:object_r:x620_fuel_exec:s0
+/system/bin/MtkCodecService  u:object_r:x620_codec_exec:s0
+/system/bin/guiext-server  u:object_r:x620_gui_exec:s0
+/system/bin/mobile_log_d  u:object_r:x620_eng_exec:s0
+/system/bin/em_svr  u:object_r:x620_eng_exec:s0
+
+/(vendor|system/vendor)/bin/hw/android\.hardware\.drm@1\.3-service\.clearkey  u:object_r:hal_drm_default_exec:s0
+/system/bin/hw/android\.hardware\.biometrics\.fingerprint@2\.1-service\.x620  u:object_r:x620_fingerprint_exec:s0
+/system/bin/hw/android\.hardware\.gatekeeper@1\.0-service\.x620  u:object_r:x620_gatekeeper_exec:s0
+
+# SoC device nodes
+/dev/mali[0-9]+  u:object_r:gpu_device:s0
+/dev/(mtk_disp_mgr|mtk_cmdq|MTK_SMI|aal_als)  u:object_r:graphics_device:s0
+/dev/(kd_camera_hw(_bus2)?|kd_camera_flashlight|camera-(dpe|isp|fdvt)|MAINAF|devmap)  u:object_r:camera_device:s0
+/dev/(Vcodec|MJC)  u:object_r:video_device:s0
+/dev/(audio_ipi|i2c_smartpa|accdet|ancservice|offloadservice)  u:object_r:audio_device:s0
+/dev/(hwmsensor|gsensor|msensor|gyroscope|als_ps|SCP_sensorHub|m_(acc|alsps|batch|grav|gyro|mag)_misc)  u:object_r:sensors_device:s0
+/dev/(ccci3?_[a-zA-Z0-9_]+|ttyC[0-9]+|mbim)  u:object_r:radio_device:s0
+/dev/(mobicore|mobicore-user)  u:object_r:tee_device:s0
+/dev/goodix_fp  u:object_r:x620_fp_device:s0
+/dev/stpgps  u:object_r:mtk_gps_device:s0
+/dev/(stpwmt|wmtdetect)  u:object_r:x620_wmt_device:s0
+/dev/stpbt  u:object_r:x620_bt_device:s0
+/dev/wmtWifi  u:object_r:x620_wifi_device:s0
+
+# Partition numbers verified against the X620 by-name links.
+/dev/block/mmcblk0p1  u:object_r:recovery_block_device:s0
+/dev/block/mmcblk0p2  u:object_r:misc_block_device:s0
+/dev/block/mmcblk0p12  u:object_r:frp_block_device:s0
+/dev/block/mmcblk0p15  u:object_r:metadata_block_device:s0
+/dev/block/mmcblk0p31  u:object_r:boot_block_device:s0
+/dev/block/mmcblk0p36  u:object_r:system_block_device:s0
+/dev/block/mmcblk0p37  u:object_r:cache_block_device:s0
+/dev/block/mmcblk0p38  u:object_r:userdata_block_device:s0
+
+/dev/block/mmcblk0p1[034679] u:object_r:x620_config_block_device:s0
+/dev/mtk-adc-cali u:object_r:x620_adc_device:s0
+/dev/sw_sync u:object_r:x620_sync_device:s0
+/dev/spm u:object_r:x620_spm_device:s0
+/dev/ttyMT1 u:object_r:x620_ir_uart_device:s0
+/dev/radio(/.*)? u:object_r:x620_radio_dir:s0
+/dev/socket/rild(2|-via|-atci|-mal|-mal-at|-mbim|-oem|-vsim|-ims) u:object_r:rild_socket:s0
+/dev/socket/mal-mfi u:object_r:x620_mal_socket:s0
+/dev/socket/volte_[a-z0-9]+ u:object_r:x620_ims_socket:s0
+/dev/socket/(agpsd[0-9]*|mnld) u:object_r:x620_gps_socket:s0
+/data/(ccci_cfg|md3)(/.*)? u:object_r:x620_modem_data:s0
+/data/(gps_mnl|agps_supl|mpe_mnl)(/.*)? u:object_r:mtk_gps_data_file:s0
+/data/misc/trustonic(/.*)? u:object_r:x620_tee_data:s0
+/data/\.tp(/.*)? u:object_r:x620_thermal_data:s0
+/system/bin/spm_loader u:object_r:x620_spm_exec:s0
+/system/bin/irchipd u:object_r:x620_ir_uart_exec:s0
+/system/bin/msensord u:object_r:x620_compass_exec:s0
+/system/bin/viarild u:object_r:x620_viarild_exec:s0
+/system/bin/terservice u:object_r:x620_thermal_exec:s0
+/(vendor|system/vendor)/bin/hw/vendor\.lineage\.touch@1\.0-service\.x620 u:object_r:hal_lineage_touch_default_exec:s0
+/(vendor|system/vendor)/bin/hw/android\.hardware\.thermal@2\.0-service\.x620 u:object_r:hal_thermal_default_exec:s0
+/dev/block/zram0    u:object_r:swap_block_device:s0

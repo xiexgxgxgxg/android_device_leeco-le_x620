@@ -1,0 +1,4 @@
+# The MTK kernel owns mitigation. The HIDL service reads its zones and cooling states.
+r_dir_file(hal_thermal_default, sysfs_thermal)
+allow hal_thermal_default proc_stat:file r_file_perms;
+allow hal_thermal_default sysfs_devices_system_cpu:file r_file_perms;

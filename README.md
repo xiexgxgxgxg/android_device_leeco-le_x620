@@ -19,12 +19,20 @@ Use the `lineage-18.1` branch of each project in an Android 11 LineageOS source 
 | --- | --- |
 | Display and fingerprint | Android boots and the display and Goodix stack initialize. |
 | Sensors | Ambient light drives automatic brightness. In a live earpiece call, covering the proximity sensor turned the display off and uncovering it restored the display. |
-| Cameras and codecs | Front and rear cameras, the Snap launcher, and MediaTek AVC hardware codecs have been exercised on the X620. Frame rate varies by mode and lighting. |
+| Cameras and codecs | Snap was tested with both cameras, video and panorama. Regular AVC, VP8 and VP9 playback uses software decoding to avoid green frames. The MediaTek AVC encoder remains enabled. |
 | USB | The original USB settings page can switch modes. MTP passed a file write and read-back comparison. USB tethering passed a computer-side HTTPS request routed through the phone. |
 | Wi-Fi hotspot | Hotspot starts on `ap0` and a client connected on hardware. The service applied name and password changes after restarting the hotspot. |
 | Offline charging | The battery animation renders on computer USB power, the backlight times out, and a short power-key press wakes it. Wall-charger and cable-removal behavior still need physical testing. |
 | GNSS | The receiver reports satellite status. Weak acquisition and lack of a position fix were reproduced indoors with both this build and a crDroid Android 7 reference. Open-sky testing is pending. |
-| Cellular | SIM recognition, carrier registration, dual-SIM standby and VoLTE are under investigation. |
+| Cellular | The IMS helper follows the installed SIM or the selected data SIM for LTE and IMS. Calls and SMS were tested on the primary SIM. Simultaneous dual VoLTE has not been verified. |
+| DRM | ClearKey sessions work. Widevine reports L1, but provisioning returns HTTP 403 and protected playback remains unverified. |
+| Vendor patch date | Settings uses the first read-only system patch date from EUI 6.0.030S (2017-01-05). Android 6 did not report a separate vendor patch level. The date is a reference for the legacy blobs. |
+
+## Tested user build
+
+The 2026-12-13 build uses 1 GiB of LZ4 zram. Check the ZRAM line in `adb shell dumpsys meminfo` after running several apps. Usage can be zero on a freshly booted phone. The X620 libhidl patch removes repeated waits for absent optional power and graphics interfaces during app startup.
+
+The Type-C driver routes analog accessories through ACCDET. Check both plug orientations, the headset icon and microphone on the target accessory. The media volume curve reduces gain near the top of the headset range.
 
 ## Build
 

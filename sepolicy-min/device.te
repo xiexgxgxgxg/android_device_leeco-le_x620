@@ -2,3 +2,33 @@ type mtk_gps_device, dev_type;
 type mtk_alarm_device, dev_type;
 type mtk_gps_data_file, file_type, data_file_type, core_data_file_type;
 type x620_irtx_device, dev_type;
+type x620_fp_device, dev_type;
+type x620_wmt_device, dev_type;
+type x620_bt_device, dev_type;
+type x620_wifi_device, dev_type;
+
+# Labels already stored on the EUI ext4 volumes.
+type nvdata_file, file_type;
+type nvcfg_file, file_type;
+type protect_f_data_file, file_type;
+type protect_s_data_file, file_type;
+
+type x620_modem_data, file_type, data_file_type, core_data_file_type;
+type x620_tee_data, file_type, data_file_type, core_data_file_type;
+type x620_thermal_data, file_type, data_file_type, core_data_file_type;
+type x620_radio_dir, dev_type;
+type x620_mal_socket, file_type;
+type x620_ims_socket, file_type;
+type x620_gps_socket, file_type;
+type x620_config_block_device, dev_type;
+type x620_adc_device, dev_type;
+type x620_sync_device, dev_type;
+type x620_ir_uart_device, dev_type;
+type x620_spm_device, dev_type;
+type x620_proc_ged, fs_type, proc_type;
+type x620_proc_m4u, fs_type, proc_type;
+type x620_proc_thermal, fs_type, proc_type;
+type x620_sysfs_sensors, fs_type, sysfs_type;
+type x620_sysfs_info, fs_type, sysfs_type;
+type x620_sysfs_ccci, fs_type, sysfs_type;
+type x620_sysfs_gps, fs_type, sysfs_type;

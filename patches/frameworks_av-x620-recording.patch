@@ -1,0 +1,355 @@
+diff --git a/media/libmediaplayerservice/StagefrightRecorder.cpp b/media/libmediaplayerservice/StagefrightRecorder.cpp
+index c66def4..cb50a40 100644
+--- a/media/libmediaplayerservice/StagefrightRecorder.cpp
++++ b/media/libmediaplayerservice/StagefrightRecorder.cpp
+@@ -23,6 +23,8 @@
+ #include "StagefrightRecorder.h"
+ 
+ #include <algorithm>
++#include <cmath>
++#include <vector>
+ 
+ #include <android-base/properties.h>
+ #include <android/hardware/ICamera.h>
+@@ -63,6 +65,105 @@
+ 
+ namespace android {
+ 
++namespace {
++
++// The X620 camcorder input picks up periodic interference spaced about 58 Hz apart.
++// Suppress the measured lines before passing PCM to the audio encoder.
++class X620CamcorderAudioSource final : public AudioSource {
++public:
++    using AudioSource::AudioSource;
++
++    void configureNotches(int32_t sampleRate, int32_t channels) {
++        constexpr double kInterferenceHz = 58.109;
++        constexpr int kHarmonics[] = {
++            63, 65, 66, 67, 69,
++            119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133,
++            134, 135, 136, 137, 138, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149,
++            150, 151,
++            170, 172, 174,
++            199, 200, 201, 202, 203, 207,
++            268, 402,
++        };
++        constexpr double kPi = 3.14159265358979323846;
++        mChannels = channels;
++        mNotches.reserve(std::size(kHarmonics));
++
++        for (const int harmonic : kHarmonics) {
++            const double frequency = harmonic * kInterferenceHz;
++            // The main line needs faster suppression when a recording starts.
++            const double bandwidthHz = harmonic == 134 ? 50.0 : 12.0;
++            if (frequency + bandwidthHz / 2 >= sampleRate / 2.0) {
++                break;
++            }
++            const double alpha = std::tan(kPi * bandwidthHz / sampleRate);
++            const double gain = 1.0 / (1.0 + alpha);
++            mNotches.push_back({
++                gain,
++                -2.0 * gain * std::cos(2.0 * kPi * frequency / sampleRate),
++                (1.0 - alpha) * gain,
++                {},
++            });
++        }
++    }
++
++    status_t start(MetaData *params) override {
++        const status_t status = AudioSource::start(params);
++        if (status == OK) {
++            for (auto &notch : mNotches) {
++                for (auto &history : notch.history) {
++                    history = {};
++                }
++            }
++        }
++        return status;
++    }
++
++    status_t read(MediaBufferBase **out, const ReadOptions *options) override {
++        const status_t status = AudioSource::read(out, options);
++        if (status != OK || *out == nullptr) {
++            return status;
++        }
++
++        MediaBufferBase *buffer = *out;
++        auto *pcm = reinterpret_cast<int16_t *>(
++                static_cast<uint8_t *>(buffer->data()) + buffer->range_offset());
++        const size_t sampleCount = buffer->range_length() / sizeof(*pcm);
++        for (size_t frame = 0; frame < sampleCount; frame += mChannels) {
++            for (int32_t channel = 0; channel < mChannels; ++channel) {
++                double sample = pcm[frame + channel];
++                for (auto &notch : mNotches) {
++                    auto &history = notch.history[channel];
++                    const double output = notch.gain * sample + history.first;
++                    history.first = notch.b1 * (sample - output) + history.second;
++                    history.second = notch.gain * sample - notch.a2 * output;
++                    sample = output;
++                }
++                pcm[frame + channel] =
++                        static_cast<int16_t>(std::lround(std::clamp(sample, -32768.0, 32767.0)));
++            }
++        }
++        return status;
++    }
++
++private:
++    struct History {
++        double first;
++        double second;
++    };
++
++    struct Notch {
++        double gain;
++        double b1;
++        double a2;
++        History history[2];
++    };
++
++    int32_t mChannels = 0;
++    std::vector<Notch> mNotches;
++};
++
++}  // namespace
++
+ static const float kTypicalDisplayRefreshingRate = 60.f;
+ // display refresh rate drops on battery saver
+ static const float kMinTypicalDisplayRefreshingRate = kTypicalDisplayRefreshingRate / 2;
+@@ -1133,18 +1234,21 @@ sp<MediaCodecSource> StagefrightRecorder::createAudioSource() {
+         }
+     }
+ 
+-    sp<AudioSource> audioSource =
+-        new AudioSource(
+-                &attr,
+-                mOpPackageName,
+-                sourceSampleRate,
+-                mAudioChannels,
+-                mSampleRate,
+-                mClientUid,
+-                mClientPid,
+-                mSelectedDeviceId,
+-                mSelectedMicDirection,
+-                mSelectedMicFieldDimension);
++    const bool filterCamcorderNoise = attr.source == AUDIO_SOURCE_CAMCORDER
++            && mSelectedDeviceId == AUDIO_PORT_HANDLE_NONE
++            && android::base::GetProperty("ro.product.device", "") == "le_x620";
++    sp<AudioSource> audioSource;
++    if (filterCamcorderNoise) {
++        sp<X620CamcorderAudioSource> filteredSource = new X620CamcorderAudioSource(
++                &attr, mOpPackageName, sourceSampleRate, mAudioChannels, mSampleRate, mClientUid,
++                mClientPid, mSelectedDeviceId, mSelectedMicDirection, mSelectedMicFieldDimension);
++        filteredSource->configureNotches(sourceSampleRate, mAudioChannels);
++        audioSource = filteredSource;
++    } else {
++        audioSource = new AudioSource(
++                &attr, mOpPackageName, sourceSampleRate, mAudioChannels, mSampleRate, mClientUid,
++                mClientPid, mSelectedDeviceId, mSelectedMicDirection, mSelectedMicFieldDimension);
++    }
+ 
+     status_t err = audioSource->initCheck();
+ 
+diff --git a/services/audioflinger/Threads.cpp b/services/audioflinger/Threads.cpp
+index f9a1d9c..420a1d6 100644
+--- a/services/audioflinger/Threads.cpp
++++ b/services/audioflinger/Threads.cpp
+@@ -8578,24 +8578,36 @@ status_t AudioFlinger::RecordThread::createAudioPatch_l(const struct audio_patch
+         }
+     }
+ 
+-    if (mInput->audioHwDev->supportsAudioPatches()) {
++    const bool supportsPatches = mInput->audioHwDev->supportsAudioPatches();
++    if (supportsPatches) {
+         sp<DeviceHalInterface> hwDevice = mInput->audioHwDev->hwDevice();
+         status = hwDevice->createAudioPatch(patch->num_sources,
+                                             patch->sources,
+                                             patch->num_sinks,
+                                             patch->sinks,
+                                             handle);
+-    } else {
+-        char *address;
+-        if (strcmp(patch->sources[0].ext.device.address, "") != 0) {
+-            address = audio_device_address_to_parameter(
+-                                                patch->sources[0].ext.device.type,
+-                                                patch->sources[0].ext.device.address);
+-        } else {
+-            address = (char *)calloc(1, 1);
++    }
++    // Some legacy capture devices advertise audio patches but only implement stream routing.
++    const bool useLegacyRouting = status == INVALID_OPERATION
++            && *handle == AUDIO_PATCH_HANDLE_NONE
++            && patch->num_sources == 1 && patch->num_sinks == 1
++            && (mInDeviceTypeAddr.mType == AUDIO_DEVICE_IN_BUILTIN_MIC
++                    || mInDeviceTypeAddr.mType == AUDIO_DEVICE_IN_BACK_MIC);
++    if (!supportsPatches || useLegacyRouting) {
++        AudioParameter param;
++        const auto& device = patch->sources[0].ext.device;
++        // The X620 primary HAL accepts numeric routing and input_source only.
++        // Built-in mic location labels (bottom/back) are not parameter keys.
++        char product[PROPERTY_VALUE_MAX];
++        property_get("ro.product.device", product, "");
++        const bool x620Mic = !strcmp(product, "le_x620") &&
++                (device.type == AUDIO_DEVICE_IN_BUILTIN_MIC ||
++                 device.type == AUDIO_DEVICE_IN_BACK_MIC);
++        if (!useLegacyRouting && !x620Mic && device.address[0] != '\0') {
++            char* address = audio_device_address_to_parameter(device.type, device.address);
++            param = AudioParameter(String8(address));
++            free(address);
+         }
+-        AudioParameter param = AudioParameter(String8(address));
+-        free(address);
+         param.addInt(String8(AudioParameter::keyRouting),
+                      (int)patch->sources[0].ext.device.type);
+         param.addInt(String8(AudioParameter::keyInputSource),
+@@ -8628,7 +8640,7 @@ status_t AudioFlinger::RecordThread::releaseAudioPatch_l(const audio_patch_handl
+     mPatch = audio_patch{};
+     mInDeviceTypeAddr.reset();
+ 
+-    if (mInput->audioHwDev->supportsAudioPatches()) {
++    if (mInput->audioHwDev->supportsAudioPatches() && handle != AUDIO_PATCH_HANDLE_NONE) {
+         sp<DeviceHalInterface> hwDevice = mInput->audioHwDev->hwDevice();
+         status = hwDevice->releaseAudioPatch(handle);
+     } else {
+diff --git a/services/camera/libcameraservice/api1/Camera2Client.cpp b/services/camera/libcameraservice/api1/Camera2Client.cpp
+index b043c0b..30d3120 100644
+--- a/services/camera/libcameraservice/api1/Camera2Client.cpp
++++ b/services/camera/libcameraservice/api1/Camera2Client.cpp
+@@ -779,8 +779,12 @@ status_t Camera2Client::startPreviewL(Parameters &params, bool restart) {
+     // TODO: Find a better compromise, though this likely would involve HAL
+     // changes.
+     int lastJpegStreamId = mJpegProcessor->getStreamId();
++    // The X620 camera HAL can fail when the full-size JPEG stream is added
++    // after the preview pipeline is already running.
++    const bool preconfigureJpeg = mCameraFacing == CAMERA_FACING_BACK &&
++            property_get_bool("camera.preconfigure_slow_jpeg", false);
+     // If jpeg stream will slow down preview, make sure we remove it before starting preview
+-    if (params.slowJpegMode) {
++    if (params.slowJpegMode && !preconfigureJpeg) {
+         if (lastJpegStreamId != NO_STREAM) {
+             // Pause preview if we are streaming
+             int32_t activeRequestId = mStreamingProcessor->getActiveRequestId();
+@@ -969,18 +973,32 @@ void Camera2Client::stopPreviewL() {
+             // correctly applied. To resolve this wait for the current
+             // request id to return in the results.
+             waitUntilCurrentRequestIdLocked();
++            if (state == Parameters::PREVIEW) {
++                // A rapid switch may arrive before the first complete results.
++                // Never hold a wedged camera open waiting for startup.
++                mFrameProcessor->waitForPreviewStartup(milliseconds_to_nanoseconds(900));
++            }
+             res = stopStream();
+             if (res != OK) {
+                 ALOGE("%s: Camera %d: Can't stop streaming: %s (%d)",
+                         __FUNCTION__, mCameraId, strerror(-res), res);
+             }
+ 
+-            // Flush all in-process captures and buffer in order to stop
+-            // preview faster.
+-            res = mDevice->flush();
+-            if (res != OK) {
+-                ALOGE("%s: Camera %d: Unable to flush pending requests: %s (%d)",
+-                        __FUNCTION__, mCameraId, strerror(-res), res);
++            // X620's MTK HAL tears down its ISP pipeline in flush(). For a
++            // stopped repeating preview, let submitted frames finish before
++            // releasing the surface. Keep cancellation for active captures
++            // and for failures to stop the repeating request.
++            char product[PROPERTY_VALUE_MAX];
++            property_get("ro.product.device", product, "");
++            if (res == OK && (state == Parameters::PREVIEW || state == Parameters::STOPPED)
++                    && !strcmp(product, "le_x620")) {
++                ALOGD("X620: draining camera %d preview before release", mCameraId);
++            } else {
++                res = mDevice->flush();
++                if (res != OK) {
++                    ALOGE("%s: Camera %d: Unable to flush pending requests: %s (%d)",
++                            __FUNCTION__, mCameraId, strerror(-res), res);
++                }
+             }
+ 
+             res = mDevice->waitUntilDrained();
+diff --git a/services/camera/libcameraservice/api1/client2/FrameProcessor.cpp b/services/camera/libcameraservice/api1/client2/FrameProcessor.cpp
+index 2daacd1..32ea87f 100644
+--- a/services/camera/libcameraservice/api1/client2/FrameProcessor.cpp
++++ b/services/camera/libcameraservice/api1/client2/FrameProcessor.cpp
+@@ -20,6 +20,8 @@
+ 
+ #include <utils/Log.h>
+ #include <utils/Trace.h>
++#include <cutils/properties.h>
++#include <utils/Timers.h>
+ 
+ #include "common/CameraDeviceBase.h"
+ #include "api1/Camera2Client.h"
+@@ -40,6 +42,13 @@ FrameProcessor::FrameProcessor(wp<CameraDeviceBase> device,
+ 
+     sp<CameraDeviceBase> d = device.promote();
+     mSynthesize3ANotify = !(d->willNotify3A());
++    char product[PROPERTY_VALUE_MAX];
++    property_get("ro.product.device", product, "");
++    if (!strcmp(product, "le_x620")) {
++        // Give the legacy MTK 3A pipeline one queue depth to start.
++        auto depth = d->info().find(ANDROID_REQUEST_PIPELINE_MAX_DEPTH);
++        mStartupRemaining = depth.count && depth.data.u8[0] ? depth.data.u8[0] : 4;
++    }
+ 
+     {
+         SharedParameters::Lock l(client->getParameters());
+@@ -65,6 +74,15 @@ FrameProcessor::FrameProcessor(wp<CameraDeviceBase> device,
+ FrameProcessor::~FrameProcessor() {
+ }
+ 
++void FrameProcessor::waitForPreviewStartup(nsecs_t timeout) {
++    const nsecs_t deadline = systemTime() + timeout;
++    Mutex::Autolock l(mStartupLock);
++    while (mStartupRemaining) {
++        const nsecs_t left = deadline - systemTime();
++        if (left <= 0 || mStartupReady.waitRelative(mStartupLock, left) != OK) break;
++    }
++}
++
+ bool FrameProcessor::processSingleFrame(CaptureResult &frame,
+                                         const sp<FrameProducer> &device) {
+ 
+@@ -78,6 +96,11 @@ bool FrameProcessor::processSingleFrame(CaptureResult &frame,
+         isPartialResult = frame.mResultExtras.partialResultCount < mNumPartialResults;
+     }
+ 
++    if (!isPartialResult) {
++        Mutex::Autolock l(mStartupLock);
++        if (mStartupRemaining && --mStartupRemaining == 0) mStartupReady.signal();
++    }
++
+     if (!isPartialResult && processFaceDetect(frame.mMetadata, client) != OK) {
+         return false;
+     }
+diff --git a/services/camera/libcameraservice/api1/client2/FrameProcessor.h b/services/camera/libcameraservice/api1/client2/FrameProcessor.h
+index bb985f6..cf12729 100644
+--- a/services/camera/libcameraservice/api1/client2/FrameProcessor.h
++++ b/services/camera/libcameraservice/api1/client2/FrameProcessor.h
+@@ -18,6 +18,7 @@
+ #define ANDROID_SERVERS_CAMERA_CAMERA2_FRAMEPROCESSOR_H
+ 
+ #include <utils/Thread.h>
++#include <utils/Condition.h>
+ #include <utils/String16.h>
+ #include <utils/Vector.h>
+ #include <utils/KeyedVector.h>
+@@ -43,10 +44,16 @@ class FrameProcessor : public FrameProcessorBase {
+     FrameProcessor(wp<CameraDeviceBase> device, sp<Camera2Client> client);
+     ~FrameProcessor();
+ 
++    void waitForPreviewStartup(nsecs_t timeout);
++
+   private:
+     static const int32_t NOT_SET = -1;
+ 
+     wp<Camera2Client> mClient;
++    // Only the first few complete results of a newly opened camera count.
++    Mutex mStartupLock;
++    Condition mStartupReady;
++    unsigned mStartupRemaining = 0;
+ 
+     bool mSynthesize3ANotify;
+ 

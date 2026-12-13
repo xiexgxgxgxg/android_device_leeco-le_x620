@@ -1,0 +1,43 @@
+diff --git a/sensors/1.0/default/Sensors.cpp b/sensors/1.0/default/Sensors.cpp
+index 1100dd6..293fa51 100644
+--- a/sensors/1.0/default/Sensors.cpp
++++ b/sensors/1.0/default/Sensors.cpp
+@@ -19,6 +19,7 @@
+ #include "multihal.h"
+ 
+ #include <android-base/logging.h>
++#include <android-base/properties.h>
+ 
+ #include <sys/stat.h>
+ 
+@@ -117,15 +118,25 @@ Return<void> Sensors::getSensorsList(getSensorsList_cb _hidl_cb) {
+     sensor_t const *list;
+     size_t count = mSensorModule->get_sensors_list(mSensorModule, &list);
+ 
++    // The X620 EUI module lists endpoints that never produce events.
++    // Let SensorService synthesize the four fusion sensors from the real
++    // accel, gyro and calibrated compass. No raw compass data is available.
++    const bool x620 = ::android::base::GetProperty("ro.product.device", "") == "le_x620";
+     hidl_vec<SensorInfo> out;
+     out.resize(count);
+-
++    size_t used = 0;
+     for (size_t i = 0; i < count; ++i) {
+-        const sensor_t *src = &list[i];
+-        SensorInfo *dst = &out[i];
+-
+-        convertFromSensor(*src, dst);
++        const sensor_t& sensor = list[i];
++        if (x620 && (sensor.type == SENSOR_TYPE_LINEAR_ACCELERATION ||
++                     sensor.type == SENSOR_TYPE_ROTATION_VECTOR ||
++                     sensor.type == SENSOR_TYPE_GAME_ROTATION_VECTOR ||
++                     sensor.type == SENSOR_TYPE_GEOMAGNETIC_ROTATION_VECTOR ||
++                     sensor.type == SENSOR_TYPE_MAGNETIC_FIELD_UNCALIBRATED)) {
++            continue;
++        }
++        convertFromSensor(sensor, &out[used++]);
+     }
++    out.resize(used);
+ 
+     _hidl_cb(out);
+ 

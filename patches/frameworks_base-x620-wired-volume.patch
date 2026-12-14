@@ -1,0 +1,60 @@
+diff --git a/services/core/java/com/android/server/audio/AudioService.java b/services/core/java/com/android/server/audio/AudioService.java
+index 4c988dae53e..9363c77cefe 100644
+--- a/services/core/java/com/android/server/audio/AudioService.java
++++ b/services/core/java/com/android/server/audio/AudioService.java
+@@ -5646,6 +5646,18 @@ public class AudioService extends IAudioService.Stub
+     //  3     mSettingsLock
+     //  4       VolumeStreamState.class
+     private class VolumeStreamState {
++        private int x620WiredPeer(int device) {
++            if (mStreamType == AudioSystem.STREAM_MUSIC && "le_x620".equals(Build.DEVICE)) {
++                if (device == AudioSystem.DEVICE_OUT_WIRED_HEADSET) {
++                    return AudioSystem.DEVICE_OUT_WIRED_HEADPHONE;
++                }
++                if (device == AudioSystem.DEVICE_OUT_WIRED_HEADPHONE) {
++                    return AudioSystem.DEVICE_OUT_WIRED_HEADSET;
++                }
++            }
++            return AudioSystem.DEVICE_NONE;
++        }
++
+         private final int mStreamType;
+         private int mIndexMin;
+         // min index when user doesn't have permission to change audio settings
+@@ -5911,6 +5923,12 @@ public class AudioService extends IAudioService.Stub
+                         index = mIndexMax;
+                     }
+                     mIndexMap.put(device, index);
++                    // On X620 the same analog plug can report either h2w type.
++                    // Mirror the validated index without a second volume event.
++                    final int peer = x620WiredPeer(device);
++                    if (peer != AudioSystem.DEVICE_NONE) {
++                        mIndexMap.put(peer, index);
++                    }
+
+                     changed = oldIndex != index;
+                     // Apply change to all streams using this one as alias if:
+@@ -6287,6 +6305,10 @@ public class AudioService extends IAudioService.Stub
+         synchronized (VolumeStreamState.class) {
+             // Apply volume
+             streamState.applyDeviceVolume_syncVSS(device);
++            final int peer = streamState.x620WiredPeer(device);
++            if (peer != AudioSystem.DEVICE_NONE) {
++                streamState.applyDeviceVolume_syncVSS(peer);
++            }
+
+             // Apply change to all streams using this one as alias
+             int numStreamTypes = AudioSystem.getNumStreamTypes();
+@@ -6345,5 +6367,12 @@ public class AudioService extends IAudioService.Stub
+                         streamState.getSettingNameForDevice(device),
+                         (streamState.getIndex(device) + 5)/ 10,
+                         UserHandle.USER_CURRENT);
++                final int peer = streamState.x620WiredPeer(device);
++                if (peer != AudioSystem.DEVICE_NONE) {
++                    System.putIntForUser(mContentResolver,
++                            streamState.getSettingNameForDevice(peer),
++                            (streamState.getIndex(peer) + 5) / 10,
++                            UserHandle.USER_CURRENT);
++                }
+             }
+         }

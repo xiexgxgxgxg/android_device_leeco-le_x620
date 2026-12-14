@@ -32,7 +32,9 @@ Use the `lineage-18.1` branch of each project in an Android 11 LineageOS source 
 
 The 2026-12-13 build uses 1 GiB of LZ4 zram. Check the ZRAM line in `adb shell dumpsys meminfo` after running several apps. Usage can be zero on a freshly booted phone. The X620 libhidl patch removes repeated waits for absent optional power and graphics interfaces during app startup.
 
-The Type-C driver routes analog accessories through ACCDET. Check both plug orientations, the headset icon and microphone on the target accessory. The media volume curve reduces gain near the top of the headset range.
+On the test X620, a Xiaomi analog Type-C headset played music and handled the center button in both orientations. Local VoIP tests used simultaneous mono playback and headset capture. Reversed insertion needs extra input gain and filtering during playback and can have a higher noise floor. The phone microphone is never substituted by this workaround. The original LeEco pair also played music in both orientations, but its connector was intermittent.
+
+The X620 audio patch inverts the right channel for music and VoIP on a single analog headset or headphone output. This reduced audible distortion at high volume on the test pair. It can change stereo imaging on other headphones. Speaker, Bluetooth, USB DAC and mixed notification playback bypass this processing. To disable it on a rooted device, run `adb shell su -c 'setprop persist.audio.x620.wired_phase 0'` and restart Android. Set the value to `1` and restart to restore the default.
 
 ## Build
 

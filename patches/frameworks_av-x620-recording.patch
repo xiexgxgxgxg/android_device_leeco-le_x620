@@ -155,7 +155,7 @@ diff --git a/services/audioflinger/Threads.cpp b/services/audioflinger/Threads.c
 index f9a1d9c..420a1d6 100644
 --- a/services/audioflinger/Threads.cpp
 +++ b/services/audioflinger/Threads.cpp
-@@ -8578,24 +8578,36 @@ status_t AudioFlinger::RecordThread::createAudioPatch_l(const struct audio_patch
+@@ -8578,24 +8578,37 @@ status_t AudioFlinger::RecordThread::createAudioPatch_l(const struct audio_patch
          }
      }
  
@@ -187,12 +187,13 @@ index f9a1d9c..420a1d6 100644
 +        AudioParameter param;
 +        const auto& device = patch->sources[0].ext.device;
 +        // The X620 primary HAL accepts numeric routing and input_source only.
-+        // Built-in mic location labels (bottom/back) are not parameter keys.
++        // Neither mic location labels nor h2w controller/stream IDs are HAL keys.
 +        char product[PROPERTY_VALUE_MAX];
 +        property_get("ro.product.device", product, "");
 +        const bool x620Mic = !strcmp(product, "le_x620") &&
 +                (device.type == AUDIO_DEVICE_IN_BUILTIN_MIC ||
-+                 device.type == AUDIO_DEVICE_IN_BACK_MIC);
++                 device.type == AUDIO_DEVICE_IN_BACK_MIC ||
++                 device.type == AUDIO_DEVICE_IN_WIRED_HEADSET);
 +        if (!useLegacyRouting && !x620Mic && device.address[0] != '\0') {
 +            char* address = audio_device_address_to_parameter(device.type, device.address);
 +            param = AudioParameter(String8(address));

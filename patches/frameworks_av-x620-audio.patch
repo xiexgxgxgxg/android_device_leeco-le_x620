@@ -1,8 +1,103 @@
 diff --git a/services/audioflinger/Threads.cpp b/services/audioflinger/Threads.cpp
-index 420a1d6..a5b27e7 100644
 --- a/services/audioflinger/Threads.cpp
 +++ b/services/audioflinger/Threads.cpp
-@@ -4264,6 +4264,25 @@ status_t AudioFlinger::PlaybackThread::createAudioPatch_l(const struct audio_pat
+@@ -3082,6 +3082,17 @@
+     }
+ }
+
++// X620 analog Type-C playback distorts most when both earpieces draw
++// current in phase. This optional workaround changes stereo phase, so
++// never apply it to other sinks, capture, or a mixed notification route.
++static void x620ReverseRight(int16_t *samples, size_t frames)
++{
++    for (size_t i = 0; i < frames; ++i) {
++        int16_t& right = samples[2 * i + 1];
++        right = right == INT16_MIN ? INT16_MAX : -right;
++    }
++}
++
+ // shared by MIXER and DIRECT, overridden by DUPLICATING
+ ssize_t AudioFlinger::PlaybackThread::threadLoop_write()
+ {
+@@ -3449,6 +3460,13 @@
+     }
+     audio_patch_handle_t lastDownstreamPatchHandle = AUDIO_PATCH_HANDLE_NONE;
+
++    const bool x620WiredPhase = [] {
++        char product[PROPERTY_VALUE_MAX];
++        property_get("ro.product.device", product, "");
++        return !strcmp(product, "le_x620") &&
++                property_get_bool("persist.audio.x620.wired_phase", false);
++    }();
++
+     // loopCount is used for statistics and diagnostics.
+     for (int64_t loopCount = 0; !exitPending(); ++loopCount)
+     {
+@@ -3461,6 +3479,7 @@
+         Vector< sp<EffectChain> > effectChains;
+         audio_session_t activeHapticSessionId = AUDIO_SESSION_NONE;
+         std::vector<sp<Track>> activeTracks;
++        bool reverseRight = false;
+
+         // If the device is AUDIO_DEVICE_OUT_BUS, check for downstream latency.
+         //
+@@ -3754,6 +3773,20 @@
+             // stop(), pause(), etc.), but the threadLoop is entitled to call audio
+             // data / buffer methods on tracks from activeTracks without the ThreadBase lock.
+             activeTracks.insert(activeTracks.end(), mActiveTracks.begin(), mActiveTracks.end());
++            if (x620WiredPhase && mType == MIXER && !hasFastMixer() &&
++                    mFormat == AUDIO_FORMAT_PCM_16_BIT && mChannelCount == 2 &&
++                    mHapticChannelCount == 0 && mOutDeviceTypeAddrs.size() == 1 &&
++                    !activeTracks.empty()) {
++                const auto device = mOutDeviceTypeAddrs.front().mType;
++                reverseRight = (device == AUDIO_DEVICE_OUT_WIRED_HEADSET ||
++                                device == AUDIO_DEVICE_OUT_WIRED_HEADPHONE) &&
++                        std::all_of(activeTracks.begin(), activeTracks.end(),
++                                [this](const sp<Track>& t) {
++                                    return t->streamType() == AUDIO_STREAM_MUSIC ||
++                                            (t->streamType() == AUDIO_STREAM_VOICE_CALL &&
++                                             mAudioFlinger->getMode() == AUDIO_MODE_IN_COMMUNICATION);
++                                });
++            }
+         } // mLock scope ends
+
+         if (mBytesRemaining == 0) {
+@@ -3910,9 +3943,15 @@
+                 int64_t writePeriodNs = -1;
+                 if (mBytesRemaining) {
+                     // FIXME rewrite to reduce number of system calls
++                    // Restore the mix even on short writes and retries.
++                    auto *samples = !reverseRight ? nullptr : static_cast<int16_t *>(mSinkBuffer) +
++                            (mCurrentWriteLength - mBytesRemaining) / sizeof(int16_t);
++                    const size_t frames = mBytesRemaining / (2 * sizeof(int16_t));
++                    if (reverseRight) x620ReverseRight(samples, frames);
+                     const int64_t lastIoBeginNs = systemTime();
+                     ret = threadLoop_write();
+                     const int64_t lastIoEndNs = systemTime();
++                    if (reverseRight) x620ReverseRight(samples, frames);
+                     if (ret < 0) {
+                         mBytesRemaining = 0;
+                     } else if (ret > 0) {
+@@ -4252,8 +4291,17 @@
+                                             patch->sinks,
+                                             handle);
+     } else {
++        static const bool x620 = [] {
++            char product[PROPERTY_VALUE_MAX];
++            property_get("ro.product.device", product, "");
++            return !strcmp(product, "le_x620");
++        }();
++        // h2w reports a display-style controller/stream address. Passing
++        // those keys to the legacy analog HAL makes setParameters fail.
++        const bool analogJack = x620 && (type == AUDIO_DEVICE_OUT_WIRED_HEADSET ||
++                                         type == AUDIO_DEVICE_OUT_WIRED_HEADPHONE);
+         char *address;
+-        if (strcmp(patch->sinks[0].ext.device.address, "") != 0) {
++        if (!analogJack && patch->sinks[0].ext.device.address[0] != '\0') {
+             //FIXME: we only support address on first sink with HAL version < 3.0
+             address = audio_device_address_to_parameter(
+                                                         patch->sinks[0].ext.device.type,
+@@ -4264,6 +4312,18 @@
          AudioParameter param = AudioParameter(String8(address));
          free(address);
          param.addInt(String8(AudioParameter::keyRouting), (int)type);
@@ -10,14 +105,7 @@ index 420a1d6..a5b27e7 100644
 +        // Seed it before a wired sink can enter standby. Otherwise DRE
 +        // restores gain with an uninitialized device, stream and index.
 +        // AudioFlinger applies the user's digital volume independently.
-+        static const bool x620 = [] {
-+            char product[PROPERTY_VALUE_MAX];
-+            property_get("ro.product.device", product, "");
-+            return !strcmp(product, "le_x620");
-+        }();
-+        if (x620 && (type == AUDIO_DEVICE_OUT_SPEAKER ||
-+                     type == AUDIO_DEVICE_OUT_WIRED_HEADSET ||
-+                     type == AUDIO_DEVICE_OUT_WIRED_HEADPHONE)) {
++        if (analogJack || (x620 && type == AUDIO_DEVICE_OUT_SPEAKER)) {
 +            AudioParameter gain;
 +            gain.addInt(String8("volumeDevice"), static_cast<int>(type));
 +            gain.addInt(String8("volumeStreamType"), AUDIO_STREAM_MUSIC);
@@ -28,6 +116,43 @@ index 420a1d6..a5b27e7 100644
          status = mOutput->stream->setParameters(param.toString());
          *handle = AUDIO_PATCH_HANDLE_NONE;
      }
+@@ -5140,8 +5200,9 @@
+
+
+             int param = AudioMixer::VOLUME;
+-            if (track->mFillingUpStatus == Track::FS_FILLED) {
+-                // no ramp for the first volume setting
++            const bool firstBuffer = track->mFillingUpStatus == Track::FS_FILLED;
++            if (firstBuffer) {
++                // Normally no ramp for the first volume setting.
+                 track->mFillingUpStatus = Track::FS_ACTIVE;
+                 if (track->mState == TrackBase::RESUMING) {
+                     track->mState = TrackBase::ACTIVE;
+@@ -5234,6 +5295,24 @@
+             mAudioMixer->setBufferProvider(trackId, track);
+             mAudioMixer->enable(trackId);
+
++            // Fade in the first mixed music buffer while the S7 headset amp settles.
++            if (firstBuffer && !track->mHasVolumeController &&
++                    track->streamType() == AUDIO_STREAM_MUSIC) {
++                static const bool x620 = [] {
++                    char product[PROPERTY_VALUE_MAX];
++                    property_get("ro.product.device", product, "");
++                    return !strcmp(product, "le_x620");
++                }();
++                if (x620 && (isSingleDeviceType(outDeviceTypes(), AUDIO_DEVICE_OUT_WIRED_HEADSET)
++                        || isSingleDeviceType(outDeviceTypes(), AUDIO_DEVICE_OUT_WIRED_HEADPHONE))) {
++                    float silence = 0.f;
++                    mAudioMixer->setParameter(trackId, AudioMixer::VOLUME,
++                            AudioMixer::VOLUME0, &silence);
++                    mAudioMixer->setParameter(trackId, AudioMixer::VOLUME,
++                            AudioMixer::VOLUME1, &silence);
++                    param = AudioMixer::RAMP_VOLUME;
++                }
++            }
+             mAudioMixer->setParameter(trackId, param, AudioMixer::VOLUME0, &vlf);
+             mAudioMixer->setParameter(trackId, param, AudioMixer::VOLUME1, &vrf);
+             mAudioMixer->setParameter(trackId, param, AudioMixer::AUXLEVEL, &vaf);
 diff --git a/services/audiopolicy/managerdefault/AudioPolicyManager.cpp b/services/audiopolicy/managerdefault/AudioPolicyManager.cpp
 index a592dea..aecaec1 100644
 --- a/services/audiopolicy/managerdefault/AudioPolicyManager.cpp
@@ -35,7 +160,7 @@ index a592dea..aecaec1 100644
 @@ -5975,6 +5975,23 @@ float AudioPolicyManager::computeVolume(IVolumeCurves &curves,
  {
      float volumeDb = curves.volIndexToDb(Volume::getDeviceCategory(deviceTypes), index);
- 
+
 +    // The X620 analog Type-C output distorts above its clean range.
 +    // Preserve quiet steps and compress only the upper part of the music
 +    // curve. Bluetooth and USB DACs share the headset category, so match

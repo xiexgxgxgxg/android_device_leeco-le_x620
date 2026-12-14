@@ -49,6 +49,8 @@ sys.ipo.pwrdncap=2
 # audio
 fmradio.driver.enable=0
 ro.audio.silent=0
+# Reduce in-phase distortion on the S7 analog Type-C headset path.
+persist.audio.x620.wired_phase=1
 ro.camera.sound.forced=0
 ro.mtk_audio_tuning_tool_ver=V2.2
 ro.mtk_dual_mic_support=1

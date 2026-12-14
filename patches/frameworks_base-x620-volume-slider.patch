@@ -1,0 +1,107 @@
+diff --git a/core/java/android/preference/SeekBarVolumizer.java b/core/java/android/preference/SeekBarVolumizer.java
+index 0709619e9bd..5dffc713850 100644
+--- a/core/java/android/preference/SeekBarVolumizer.java
++++ b/core/java/android/preference/SeekBarVolumizer.java
+@@ -121,6 +121,12 @@ public class SeekBarVolumizer implements OnSeekBarChangeListener, Handler.Callba
+     private int mRingerMode;
+     private int mZenMode;
+     private boolean mPlaySample;
++    // UI thread only. Do not let delayed stream broadcasts move the thumb
++    // while dragging or before the last requested level has been applied.
++    private boolean mTrackingMedia;
++    private int mMediaRequest;
++    private int mPendingMediaRequest;
++    private static final int MSG_SYNC_MEDIA = 4;
+ 
+     private static final int MSG_SET_STREAM_VOLUME = 0;
+     private static final int MSG_START_SAMPLE = 1;
+@@ -286,14 +292,19 @@ public class SeekBarVolumizer implements OnSeekBarChangeListener, Handler.Callba
+     public boolean handleMessage(Message msg) {
+         switch (msg.what) {
+             case MSG_SET_STREAM_VOLUME:
+-                if (mMuted && mLastProgress > 0) {
++                final int requested = msg.arg1;
++                if (mMuted && requested > 0) {
+                     mAudioManager.adjustStreamVolume(mStreamType, AudioManager.ADJUST_UNMUTE, 0);
+-                } else if (!mMuted && mLastProgress == 0) {
++                } else if (!mMuted && requested == 0) {
+                     mAudioManager.adjustStreamVolume(mStreamType, AudioManager.ADJUST_MUTE, 0);
+                 }
+-                mAudioManager.setStreamVolume(mStreamType, mLastProgress,
++                mAudioManager.setStreamVolume(mStreamType, requested,
+                         AudioManager.FLAG_SHOW_UI_WARNINGS);
+                 break;
++            case MSG_SYNC_MEDIA:
++                // Read back the accepted level, including any safe-volume clamp.
++                mUiHandler.obtainMessage(H.MEDIA_APPLIED, msg.arg1, 0).sendToTarget();
++                break;
+             case MSG_START_SAMPLE:
+                 if (mPlaySample) {
+                     onStartSample();
+@@ -379,6 +390,8 @@ public class SeekBarVolumizer implements OnSeekBarChangeListener, Handler.Callba
+             unregisterVolumeGroupCb();
+         }
+         mSeekBar.setOnSeekBarChangeListener(null);
++        mTrackingMedia = false;
++        mPendingMediaRequest = 0;
+         mHandler.getLooper().quitSafely();
+         mHandler = null;
+         mVolumeObserver = null;
+@@ -418,13 +431,23 @@ public class SeekBarVolumizer implements OnSeekBarChangeListener, Handler.Callba
+         // Do the volume changing separately to give responsive UI
+         mLastProgress = progress;
+         mHandler.removeMessages(MSG_SET_STREAM_VOLUME);
+-        mHandler.sendMessage(mHandler.obtainMessage(MSG_SET_STREAM_VOLUME));
++        mHandler.obtainMessage(MSG_SET_STREAM_VOLUME, progress, 0).sendToTarget();
+     }
+ 
+     public void onStartTrackingTouch(SeekBar seekBar) {
++        if (isMediaStream(mStreamType)) {
++            mTrackingMedia = true;
++            mPendingMediaRequest = 0;
++        }
+     }
+ 
+     public void onStopTrackingTouch(SeekBar seekBar) {
++        if (mTrackingMedia) {
++            mTrackingMedia = false;
++            if (mHandler == null) return;
++            mPendingMediaRequest = ++mMediaRequest;
++            mHandler.obtainMessage(MSG_SYNC_MEDIA, mPendingMediaRequest, 0).sendToTarget();
++        }
+         postStartSample();
+     }
+ 
+@@ -484,9 +507,19 @@ public class SeekBarVolumizer implements OnSeekBarChangeListener, Handler.Callba
+ 
+     private final class H extends Handler {
+         private static final int UPDATE_SLIDER = 1;
++        private static final int MEDIA_APPLIED = 2;
+ 
+         @Override
+         public void handleMessage(Message msg) {
++            if (msg.what == MEDIA_APPLIED) {
++                if (msg.arg1 == mPendingMediaRequest && mHandler != null) {
++                    mPendingMediaRequest = 0;
++                    removeMessages(UPDATE_SLIDER);
++                    updateSlider();
++                }
++                return;
++            }
++            if (mTrackingMedia || mPendingMediaRequest != 0) return;
+             if (msg.what == UPDATE_SLIDER) {
+                 if (mSeekBar != null) {
+                     mLastProgress = msg.arg1;
+@@ -554,7 +587,11 @@ public class SeekBarVolumizer implements OnSeekBarChangeListener, Handler.Callba
+                 int streamType = intent.getIntExtra(AudioManager.EXTRA_VOLUME_STREAM_TYPE, -1);
+                 int streamValue = intent.getIntExtra(AudioManager.EXTRA_VOLUME_STREAM_VALUE, -1);
+                 if (hasAudioProductStrategies()) {
+-                    updateVolumeSlider(streamType, streamValue);
++                    if (isMediaStream(mStreamType) && streamType == mStreamType) {
++                        if (!mTrackingMedia && mPendingMediaRequest == 0) updateSlider();
++                    } else {
++                        updateVolumeSlider(streamType, streamValue);
++                    }
+                 }
+             } else if (AudioManager.INTERNAL_RINGER_MODE_CHANGED_ACTION.equals(action)) {
+                 if (mNotificationOrRing) {

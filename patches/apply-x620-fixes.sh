@@ -27,6 +27,8 @@ apply_patch packages/apps/Bluetooth packages_apps_Bluetooth-x620.patch
 apply_patch packages/apps/Settings packages_apps_Settings-x620.patch
 apply_patch packages/apps/Snap packages_apps_Snap-x620.patch
 apply_patch frameworks/av frameworks_av-x620-recording.patch
+apply_patch frameworks/av frameworks_av-x620-audio.patch
+apply_patch frameworks/base frameworks_base-x620-volume-slider.patch
 apply_patch system/libhidl system_libhidl-x620-service-waits.patch
 apply_patch system/core system_core-x620-refbase.patch
 apply_patch frameworks/native frameworks_native-x620-wallpaper.patch

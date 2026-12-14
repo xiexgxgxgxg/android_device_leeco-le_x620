@@ -1,0 +1,58 @@
+diff --git a/services/audioflinger/Threads.cpp b/services/audioflinger/Threads.cpp
+index 420a1d6..a5b27e7 100644
+--- a/services/audioflinger/Threads.cpp
++++ b/services/audioflinger/Threads.cpp
+@@ -4264,6 +4264,25 @@ status_t AudioFlinger::PlaybackThread::createAudioPatch_l(const struct audio_pat
+         AudioParameter param = AudioParameter(String8(address));
+         free(address);
+         param.addInt(String8(AudioParameter::keyRouting), (int)type);
++        // EUI keeps the analog gain route separately from stream routing.
++        // Seed it before a wired sink can enter standby. Otherwise DRE
++        // restores gain with an uninitialized device, stream and index.
++        // AudioFlinger applies the user's digital volume independently.
++        static const bool x620 = [] {
++            char product[PROPERTY_VALUE_MAX];
++            property_get("ro.product.device", product, "");
++            return !strcmp(product, "le_x620");
++        }();
++        if (x620 && (type == AUDIO_DEVICE_OUT_SPEAKER ||
++                     type == AUDIO_DEVICE_OUT_WIRED_HEADSET ||
++                     type == AUDIO_DEVICE_OUT_WIRED_HEADPHONE)) {
++            AudioParameter gain;
++            gain.addInt(String8("volumeDevice"), static_cast<int>(type));
++            gain.addInt(String8("volumeStreamType"), AUDIO_STREAM_MUSIC);
++            gain.addInt(String8("volumeIndex"), 15);
++            status_t result = mOutput->audioHwDev->hwDevice()->setParameters(gain.toString());
++            ALOGW_IF(result != NO_ERROR, "X620 analog route %#x failed: %d", type, result);
++        }
+         status = mOutput->stream->setParameters(param.toString());
+         *handle = AUDIO_PATCH_HANDLE_NONE;
+     }
+diff --git a/services/audiopolicy/managerdefault/AudioPolicyManager.cpp b/services/audiopolicy/managerdefault/AudioPolicyManager.cpp
+index a592dea..aecaec1 100644
+--- a/services/audiopolicy/managerdefault/AudioPolicyManager.cpp
++++ b/services/audiopolicy/managerdefault/AudioPolicyManager.cpp
+@@ -5975,6 +5975,23 @@ float AudioPolicyManager::computeVolume(IVolumeCurves &curves,
+ {
+     float volumeDb = curves.volIndexToDb(Volume::getDeviceCategory(deviceTypes), index);
+ 
++    // The X620 analog Type-C output distorts above its clean range.
++    // Preserve quiet steps and compress only the upper part of the music
++    // curve. Bluetooth and USB DACs share the headset category, so match
++    // the physical output here instead of changing their XML curve.
++    if (volumeSource == toVolumeSource(AUDIO_STREAM_MUSIC) &&
++            (isSingleDeviceType(deviceTypes, AUDIO_DEVICE_OUT_WIRED_HEADSET) ||
++             isSingleDeviceType(deviceTypes, AUDIO_DEVICE_OUT_WIRED_HEADPHONE))) {
++        static const bool x620 = [] {
++            char product[PROPERTY_VALUE_MAX];
++            property_get("ro.product.device", product, "");
++            return !strcmp(product, "le_x620");
++        }();
++        if (x620 && volumeDb > -40.0f) {
++            volumeDb = -40.0f + (volumeDb + 40.0f) * (20.0f / 33.0f);
++        }
++    }
++
+     // handle the case of accessibility active while a ringtone is playing: if the ringtone is much
+     // louder than the accessibility prompt, the prompt cannot be heard, thus masking the touch
+     // exploration of the dialer UI. In this situation, bring the accessibility volume closer to

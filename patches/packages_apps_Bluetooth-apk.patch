@@ -1,0 +1,75 @@
+diff --git a/AndroidManifest.xml b/AndroidManifest.xml
+index d2dae719c..1fb31eb26 100644
+--- a/AndroidManifest.xml
++++ b/AndroidManifest.xml
+@@ -182,6 +182,19 @@
+                 <data android:mimeType="vnd.android.cursor.item/vnd.android.btopp" />
+             </intent-filter>
+         </activity>
++        <!-- Keep APK sharing opt-in for products with OPP enabled. -->
++        <activity-alias android:name=".opp.BluetoothOppApkShare"
++            android:enabled="@bool/opp_share_apk"
++            android:exported="true"
++            android:label="@string/bt_share_picker_label"
++            android:targetActivity=".opp.BluetoothOppLauncherActivity">
++            <intent-filter>
++                <action android:name="android.intent.action.SEND" />
++                <action android:name="android.intent.action.SEND_MULTIPLE" />
++                <category android:name="android.intent.category.DEFAULT" />
++                <data android:mimeType="application/vnd.android.package-archive" />
++            </intent-filter>
++        </activity-alias>
+         <activity android:name=".opp.BluetoothOppBtEnableActivity"
+                   android:process="@string/process"
+                   android:excludeFromRecents="true"
+diff --git a/res/values/config.xml b/res/values/config.xml
+index adfc73583..bc6415bcf 100644
+--- a/res/values/config.xml
++++ b/res/values/config.xml
+@@ -119,4 +119,5 @@
+
+     <!-- If true, SCO sample rate will be reported via g_sco_samplerate audio parameter -->
+     <bool name="sco_report_samplerate">false</bool>
++    <bool name="opp_share_apk">false</bool>
+ </resources>
+diff --git a/src/com/android/bluetooth/opp/BluetoothOppObexServerSession.java b/src/com/android/bluetooth/opp/BluetoothOppObexServerSession.java
+index 4b59b621d..36763c7de 100644
+--- a/src/com/android/bluetooth/opp/BluetoothOppObexServerSession.java
++++ b/src/com/android/bluetooth/opp/BluetoothOppObexServerSession.java
+@@ -259,8 +259,18 @@ public class BluetoothOppObexServerSession extends ServerRequestHandler
+             mimeType = mimeType.toLowerCase();
+         }
+
+-        // Reject anything outside the "whitelist" plus unspecified MIME Types.
+-        if (mimeType == null || (!isWhitelisted && !Constants.mimeTypeMatches(mimeType,
++        // Require a bonded sender and a fresh confirmation for each incoming APK.
++        final boolean apk = ("k01".equals(android.os.Build.DEVICE)
++                || "le_x620".equals(android.os.Build.DEVICE))
++                && "application/vnd.android.package-archive".equals(mimeType);
++        if (apk && (!(mTransport instanceof BluetoothObexTransport)
++                || !android.bluetooth.BluetoothAdapter.checkBluetoothAddress(destination)
++                || android.bluetooth.BluetoothAdapter.getDefaultAdapter()
++                        .getRemoteDevice(destination).getBondState()
++                        != android.bluetooth.BluetoothDevice.BOND_BONDED)) {
++            return ResponseCodes.OBEX_HTTP_FORBIDDEN;
++        }
++        if (mimeType == null || (!apk && !isWhitelisted && !Constants.mimeTypeMatches(mimeType,
+                 Constants.ACCEPTABLE_SHARE_INBOUND_TYPES))) {
+             if (D) {
+                 Log.w(TAG, "mimeType is null or in unacceptable list, reject the transfer");
+@@ -277,13 +287,13 @@ public class BluetoothOppObexServerSession extends ServerRequestHandler
+         values.put(BluetoothShare.TIMESTAMP, mTimestamp);
+
+         // It's not first put if !serverBlocking, so we auto accept it
+-        if (!mServerBlocking && (mAccepted == BluetoothShare.USER_CONFIRMATION_CONFIRMED
++        if (!apk && !mServerBlocking && (mAccepted == BluetoothShare.USER_CONFIRMATION_CONFIRMED
+                 || mAccepted == BluetoothShare.USER_CONFIRMATION_AUTO_CONFIRMED)) {
+             values.put(BluetoothShare.USER_CONFIRMATION,
+                     BluetoothShare.USER_CONFIRMATION_AUTO_CONFIRMED);
+         }
+
+-        if (isWhitelisted) {
++        if (!apk && isWhitelisted) {
+             values.put(BluetoothShare.USER_CONFIRMATION,
+                     BluetoothShare.USER_CONFIRMATION_HANDOVER_CONFIRMED);
+         }

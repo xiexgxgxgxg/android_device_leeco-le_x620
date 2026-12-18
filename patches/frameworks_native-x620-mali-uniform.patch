@@ -1,0 +1,19 @@
+diff --git a/opengl/libs/GLES2/gl2_api.in b/opengl/libs/GLES2/gl2_api.in
+index a33157209..c7e2e20c1 100644
+--- a/opengl/libs/GLES2/gl2_api.in
++++ b/opengl/libs/GLES2/gl2_api.in
+@@ -226,8 +226,12 @@ void API_ENTRY(glGetUniformfv)(GLuint program, GLint location, GLfloat *params)
+ void API_ENTRY(glGetUniformiv)(GLuint program, GLint location, GLint *params) {
+     CALL_GL_API(glGetUniformiv, program, location, params);
+ }
+-GLint API_ENTRY(glGetUniformLocation)(GLuint program, const GLchar *name) {
+-    CALL_GL_API_RETURN(glGetUniformLocation, program, name);
++GLint glGetUniformLocation(GLuint program, const GLchar *name) {
++    // The MT6797 Mali driver dereferences a null uniform name in its parser.
++    // Report an absent uniform and leave valid lookups on the current GL context.
++    if (!name) return -1;
++    const gl_hooks_t *hooks = getGlThreadSpecific();
++    return hooks ? hooks->gl.glGetUniformLocation(program, name) : 0;
+ }
+ void API_ENTRY(glGetVertexAttribfv)(GLuint index, GLenum pname, GLfloat *params) {
+     CALL_GL_API(glGetVertexAttribfv, index, pname, params);

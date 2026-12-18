@@ -3,4 +3,8 @@
     <bool name="config_wifiSaeUpgradeEnabled">false</bool>
     <!-- The legacy driver cannot change the MAC address in AP mode. -->
     <bool name="config_wifi_ap_mac_randomization_supported">false</bool>
+    <!-- Keep MT6797 associated across display sleep. Normal station power saving remains enabled. -->
+    <bool name="config_wifiSuspendOptimizationsEnabled">false</bool>
+    <!-- gen3 exposes scheduled scans for up to 16 saved network matches. -->
+    <bool name="config_wifi_background_scan_support">true</bool>
 </resources>

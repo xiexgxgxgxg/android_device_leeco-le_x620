@@ -35,3 +35,6 @@ apply_patch system/core system_core-x620-refbase.patch
 apply_patch frameworks/native frameworks_native-x620-wallpaper.patch
 apply_patch frameworks/native frameworks_native-x620-fence-abi.patch
 apply_patch packages/apps/Trebuchet packages_apps_Trebuchet-x620-launch-animation.patch
+apply_patch packages/apps/Bluetooth packages_apps_Bluetooth-apk.patch
+apply_patch packages/apps/Settings packages_apps_Settings-dumpstate.patch
+apply_patch frameworks/native frameworks_native-x620-mali-uniform.patch
